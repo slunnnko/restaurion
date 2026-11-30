@@ -210,7 +210,8 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
       : {
           rewardType,
           rewardAmount: rewardAmount.trim() === '' ? undefined : Number(rewardAmount),
-          rewardCurrency: 'CZK',
+          // D56: new rewards are in Kč; an edited legacy EUR reward keeps its currency (no silent 450 € → 450 Kč).
+          rewardCurrency: editJob?.reward?.currency ?? 'CZK',
           rewardScope: rewardScope.trim(),
         };
 
@@ -241,7 +242,6 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
           rewardType !== (orig?.type ?? 'negotiable') ||
           (rewardType !== 'negotiable' &&
             (Number(rewardAmount) !== orig?.amount ||
-              (orig?.currency ?? 'CZK') !== 'CZK' ||
               rewardScope.trim() !== (orig?.scope ?? ''))));
         if (rewardChanged) Object.assign(body, rewardBody());
         if (Object.keys(body).length > 0) {

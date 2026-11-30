@@ -310,6 +310,11 @@ export default function Home() {
     } catch {
       // cookie se stejně smaže při dalším neúspěšném požadavku; UI se odhlásí
     }
+    try {
+      localStorage.removeItem(THEME_PREF_KEY); // vzhled odhlášeného účtu nepřejde na dalšího návštěvníka
+    } catch {
+      /* bez localStorage */
+    }
     setUser(null);
     setDirEntries([]);
     setDirTotal(0);

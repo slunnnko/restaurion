@@ -151,7 +151,7 @@ export async function onRequestPut(context: PagesContext): Promise<Response> {
   if (Object.keys(errors).length > 0) return validationResponse(errors);
 
   // D55: the directory group is derived from the values this request leaves behind (body.group is ignored).
-  {
+  if ('licenceNumber' in body || 'companyName' in body) {
     const stored = await db
       .prepare(`SELECT licence_number, company_name FROM profiles WHERE id = ?`)
       .bind(auth.userId)
