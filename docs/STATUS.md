@@ -1,6 +1,6 @@
 # Restaurion – Status and handoff
 
-State on 2026-11-13. Read this first in a new session, then [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`DECISIONS.md`](DECISIONS.md).
+State on 2026-11-30. Read this first in a new session, then [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`DECISIONS.md`](DECISIONS.md).
 Update this file in place when the state changes. Do not append a history.
 
 Provenance tags: `[measured <date>: <how>]`, `[inferred]`, `[decided by <who>]`.
@@ -10,7 +10,8 @@ Provenance tags: `[measured <date>: <how>]`, `[inferred]`, `[decided by <who>]`.
 | Item | State |
 | :--- | :--- |
 | Branch | `mvp-core`, pushed. PR [#1](https://github.com/slunnnko/restaurion/pull/1) into `main` is open and mergeable. `[measured 2026-11-11: gh pr view 1]` |
-| Production | https://restaurion.pages.dev = Pages deployment `242bf41f`, built from commit `374efa5` (D54–D57 on top of D52, D53). Smoke test: `/`, `/api/jobs`, `/api/directory`, `/api/auth/me` 200, `/api/profile` 401. Not yet clicked through in a browser. `[measured 2026-11-30]` |
+| Production | https://restaurion.pages.dev = Pages deployment `8a242c29`, built from commit `7337e3e` (D58, D59 on top of D54–D57). Smoke test: `/`, `/api/jobs`, `/api/directory`, `/api/auth/me` 200; `/api/profile` 401; `POST /api/licence-report` (anon) 401. Not yet clicked through in a browser. `[measured 2026-11-30]` |
+| D58, D59 | Deployed 2026-11-30 (`8a242c29`), no D1 migration needed. Busy-days warning behind `FEATURES.busyDaysWarning` (default off, styled like Odměna), inline card contacts moved into `RespondModal`/`InviteModal`/`MyInterestModal` (kept in `JobDetailModal`), compact `Zájem odeslán ✓` + `×` in bottom-right CTA slot, neutral grey clickable `MK` badges opening `LicenceDetailModal` + `POST /api/licence-report` (Resend → `ADMIN_EMAILS`), icon-only `w-11 h-11` header theme toggle and standardized `h-11` control tokens in `ui.tsx`. Tests at `7337e3e`: `npm test` 122/122, `scripts/e2e-local.sh` ALL PASS, tsc, lint and build clean. `[measured 2026-11-30]` |
 | D54–D57 | Deployed 2026-11-30 (`242bf41f`). Migration 0018 applied on remote D1 after backup `backups/restaurion-db-2026-11-30-122012-pre-0018.sql`: row counts unchanged (jobs 24, profiles 10, engagements 5, job_photos 16, notifications 4), groups unchanged (licensed 3, unlicensed 7), `reward_piecework` 0 on all 24 jobs. Tests at `374efa5`: `npm test` 116/116, `scripts/e2e-local.sh` ALL PASS, tsc and build clean. `[measured 2026-11-30]` |
 | D52, D53 | Deployed 2026-11-13 (`6bad1bdc`), no D1 change. Tests at `7a3316f`: `npm test` 114/114, `scripts/e2e-local.sh` ALL PASS, tsc clean. Existing profiles keep their stored names; the matcher strips titles, a re-check (`Zkontrolovat znovu` or the nightly cron) updates the result. `[decided by owner 2026-11-13]` |
 | D51 | Deployed 2026-11-13 (`88948077`), no D1 change. Tests at `8d0311c`: `npm test` 111/111, `scripts/e2e-local.sh` ALL PASS, tsc and build clean. `[decided by owner 2026-11-13]` |
