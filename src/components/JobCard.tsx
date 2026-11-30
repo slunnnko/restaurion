@@ -7,7 +7,19 @@ import { CRAFT_CATEGORIES } from '@/lib/crafts';
 import { jobPhotoList } from '@/lib/photos';
 import { formatRange, formatShortDay, placeLabel, pluralDays, rewardDisplay } from '@/lib/format';
 import { FEATURES } from '@/lib/features';
-import { ErrorBox, ContactButton, NoDealButton, IconTip, PosterByline, primaryBtn, secondaryBtn, dangerBtn } from './ui';
+import {
+  ErrorBox,
+  ContactButton,
+  NoDealButton,
+  IconTip,
+  PosterByline,
+  cardActionBtn,
+  cardIconBtn,
+  cardInfoBox,
+  primaryBtn,
+  secondaryBtn,
+  dangerBtn,
+} from './ui';
 import { engagementBadge } from './engagementStatus';
 import { ActionMenu, MenuAction } from './ActionMenu';
 import { InterestedList } from './InterestedList';
@@ -178,7 +190,7 @@ export const JobCard: React.FC<JobCardProps> = ({
     <button
       type="button"
       onClick={() => onRespond(job)}
-      className="inline-flex items-center justify-center gap-1.5 shrink-0 min-h-12 px-4 py-2 rounded-xl text-sm sm:text-base font-extrabold text-[#111111] bg-[#FEF08A] hover:bg-[#FDE047] border-2 border-[#111111] shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_#111111] active:scale-95 transition-all cursor-pointer"
+      className={`${cardActionBtn} text-[#111111] bg-[#FEF08A] hover:bg-[#FDE047] border-[#111111] dark:border-[#111111]`}
     >
       <span>{primaryLabel}</span>
       <ArrowRight className="w-3.5 h-3.5" />
@@ -255,7 +267,7 @@ export const JobCard: React.FC<JobCardProps> = ({
         type="button"
         onClick={openInterestModal}
         title="Zobrazit kontakt zadavatele a možnosti zájmu"
-        className={`inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[#111111] dark:border-stone-400 shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_#111111] transition-all cursor-pointer ${
+        className={`${cardActionBtn} ${
           engStatus === 'accepted'
             ? 'bg-emerald-100 dark:bg-emerald-950 hover:bg-emerald-200 dark:hover:bg-emerald-900 text-emerald-950 dark:text-emerald-200'
             : contacted
@@ -273,7 +285,7 @@ export const JobCard: React.FC<JobCardProps> = ({
           onClick={() => setWithdrawOpen(true)}
           aria-label={engStatus === 'accepted' ? 'Odstoupit' : 'Zrušit zájem'}
           title={engStatus === 'accepted' ? 'Odstoupit' : 'Zrušit zájem'}
-          className="inline-flex items-center justify-center w-11 h-11 shrink-0 rounded-xl border-2 border-[#111111] dark:border-stone-400 bg-white dark:bg-[#252834] hover:bg-red-100 dark:hover:bg-red-950/60 text-[#111111] dark:text-white shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] transition-all cursor-pointer disabled:opacity-60"
+          className={`${cardIconBtn} bg-white dark:bg-[#252834] hover:bg-red-100 dark:hover:bg-red-950/60 text-[#111111] dark:text-white`}
         >
           <X className="w-4 h-4" />
         </button>
@@ -394,7 +406,7 @@ export const JobCard: React.FC<JobCardProps> = ({
         </div>
 
         {FEATURES.busyDaysWarning && !isOffer && !job.isMine && job.myBusyDays !== undefined && job.myBusyDays > 0 && (
-          <div className="flex items-start gap-2 px-3 py-2 rounded-xl bg-[#FEF08A]/50 dark:bg-[#FEF08A]/15 border-2 border-[#111111] dark:border-[#FEF08A]/50 text-xs mb-2.5">
+          <div className={`${cardInfoBox} bg-[#FEF08A]/50 dark:bg-[#FEF08A]/15 border-[#111111] dark:border-[#FEF08A]/50 mb-2.5`}>
             <CalendarOff className="w-4 h-4 text-[#111111] dark:text-[#FEF08A] shrink-0 mt-0.5" />
             <div className="min-w-0 flex-1 leading-snug">
               <span className="text-[11px] font-bold text-stone-600 dark:text-[#FEF08A]/80 mr-1.5">Obsazeno:</span>
@@ -406,7 +418,7 @@ export const JobCard: React.FC<JobCardProps> = ({
         )}
 
         {/* D51: na kartě jen suma, rozsah („Co je v ceně“) je v detailu */}
-        <div className="flex items-start gap-2 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border-2 border-[#111111] dark:border-emerald-500/50 text-xs mb-3.5">
+        <div className={`${cardInfoBox} bg-emerald-50 dark:bg-emerald-950/60 border-[#111111] dark:border-emerald-500/50 mb-3.5`}>
           <Coins className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
           <div className="min-w-0 flex-1 leading-snug">
             <span className="text-[11px] font-bold text-stone-600 dark:text-emerald-300/80 mr-1.5">{isOffer ? 'Moje sazba:' : 'Odměna:'}</span>

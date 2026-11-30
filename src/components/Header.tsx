@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { HammerLogo } from './HammerLogo';
 import { OwnProfile } from '@/types/api';
 import { initials, unreadLabel } from '@/lib/format';
-import { UnreadBadge } from './ui';
+import { UnreadBadge, headerBtn, headerIconBtn } from './ui';
 import { LogIn, Camera, BookUser, UserRound, Moon, Sun } from 'lucide-react';
 
 interface HeaderProps {
@@ -21,9 +21,8 @@ interface HeaderProps {
 }
 
 const shadowSm = 'shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000]';
-const btnBase = `inline-flex items-center justify-center gap-1.5 min-h-10 px-4 py-2 rounded-xl border-2 border-[#111111] dark:border-stone-400 ${shadowSm} hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_#111111] transition-all text-xs sm:text-sm font-extrabold cursor-pointer`;
 const menuItem =
-  'w-full flex items-center gap-2 min-h-10 px-3 py-2 rounded-lg text-left text-xs sm:text-sm font-extrabold text-[#111111] dark:text-white cursor-pointer transition-colors';
+  'w-full flex items-center gap-2 h-10 px-3 rounded-lg text-left text-xs sm:text-sm font-extrabold text-[#111111] dark:text-white cursor-pointer transition-colors';
 
 export const Header: React.FC<HeaderProps> = ({
   user,
@@ -76,16 +75,15 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2.5">
+          <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-2.5">
             <button
               type="button"
               onClick={onToggleTheme}
               title={isDark ? 'Přepnout na světlý vzhled' : 'Přepnout na tmavý vzhled'}
               aria-label={isDark ? 'Přepnout na světlý vzhled' : 'Přepnout na tmavý vzhled'}
-              className={`${btnBase} !px-2.5 sm:!px-4 bg-[#FFFDF7] dark:bg-[#262933] hover:bg-[#FEF08A] dark:hover:bg-[#323644] text-[#111111] dark:text-white`}
+              className={`${headerIconBtn} bg-[#FFFDF7] dark:bg-[#262933] hover:bg-[#FEF08A] dark:hover:bg-[#323644] text-[#111111] dark:text-white`}
             >
-              {isDark ? <Sun className="w-4 h-4 shrink-0" /> : <Moon className="w-4 h-4 shrink-0" />}
-              <span className="hidden sm:inline">{isDark ? 'Světlý' : 'Tmavý'}</span>
+              {isDark ? <Sun className="w-5 h-5 shrink-0" /> : <Moon className="w-5 h-5 shrink-0" />}
             </button>
             {user ? (
               <div
@@ -110,7 +108,7 @@ export const Header: React.FC<HeaderProps> = ({
                   onClick={() => pick(onOpenProfile)}
                   aria-haspopup="menu"
                   aria-expanded={menuOpen}
-                  className={`relative ${btnBase} !pl-1.5 !py-1 bg-[#FFFDF7] dark:bg-[#262933] hover:bg-[#FEF08A] dark:hover:bg-[#323644] text-[#111111] dark:text-white`}
+                  className={`relative ${headerBtn} !pl-1.5 !pr-3.5 bg-[#FFFDF7] dark:bg-[#262933] hover:bg-[#FEF08A] dark:hover:bg-[#323644] text-[#111111] dark:text-white`}
                   title={unreadCount > 0 ? `Můj profil – ${unreadLabel(unreadCount)}` : 'Můj profil'}
                   aria-label={unreadCount > 0 ? `Můj profil, ${unreadLabel(unreadCount)}` : 'Můj profil'}
                 >
@@ -120,11 +118,11 @@ export const Header: React.FC<HeaderProps> = ({
                     </span>
                     <UnreadBadge count={unreadCount} />
                   </span>
-                  <span className="hidden sm:block text-left">
+                  <span className="hidden sm:block text-left leading-none">
                     <span className="block text-xs font-extrabold text-[#111111] dark:text-white leading-tight">
                       {user.name || user.email}
                     </span>
-                    <span className="flex items-center gap-1 text-[10px] font-bold text-stone-600 dark:text-stone-300">
+                    <span className="flex items-center gap-1 text-[10px] font-bold text-stone-600 dark:text-stone-300 leading-tight">
                       <Camera className="w-2.5 h-2.5" />
                       <span>Můj profil</span>
                     </span>
@@ -168,7 +166,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   onClick={onOpenDirectory}
                   aria-pressed={directoryActive}
-                  className={`${btnBase} ${
+                  className={`${headerBtn} ${
                     directoryActive
                       ? 'bg-[#FEF08A] text-[#111111]'
                       : 'bg-[#FFFDF7] dark:bg-[#262933] hover:bg-[#FEF08A] dark:hover:bg-[#323644] text-[#111111] dark:text-white'
@@ -177,7 +175,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <BookUser className="w-4 h-4 shrink-0" />
                   <span>Adresář</span>
                 </button>
-                <button onClick={onLogin} className={`${btnBase} hidden md:inline-flex bg-[#FEF08A] hover:bg-[#FDE047] text-[#111111]`}>
+                <button onClick={onLogin} className={`${headerBtn} hidden md:inline-flex bg-[#FEF08A] hover:bg-[#FDE047] text-[#111111]`}>
                   <LogIn className="w-4 h-4 shrink-0" />
                   <span>Přihlásit</span>
                 </button>

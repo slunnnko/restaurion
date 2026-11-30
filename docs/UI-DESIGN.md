@@ -31,7 +31,7 @@ Aplikace plně podporuje **Světlý (výchozí)** i **Tmavý režim** přes tř�
 | **Hero sekce** | Jemná máslově žlutá `bg-[#FEF08A]` s černým textem `#111111` | Tmavý panel `dark:bg-[#191B22]` se žlutým nadpisem `dark:text-[#FEF08A]` |
 | **Karty a modály** | Čistě bílá `bg-white` | Tmavě břidlicová `dark:bg-[#1C1E26]` |
 | **Inputy a `<select>`** | Krémová `bg-[#FFFDF7]` | Tmavá `dark:bg-[#121318]` |
-| **Volba vzhledu (D32, D57)** | Přepínač `Tmavý` / `Světlý` v hlavičce (D57, ikona Moon/Sun, text od `sm`; přihlášenému uloží volbu do profilu, anonymovi do `localStorage`). Karta **„Vzhled“** v `ProfilePage` (`Podle systému` / `Světlý` / `Tmavý`, ukládá se do `profiles.theme_preference`). Anonym a „Podle systému“: světlý jen když `prefers-color-scheme: light`, jinak tmavý (`resolveTheme` v `src/lib/theme.ts`; skript v `layout.tsx` nastaví třídu před vykreslením) |
+| **Volba vzhledu (D32, D57, D59)** | Čtvercový přepínač jen s ikonou `Moon` / `Sun` v hlavičce (`headerIconBtn`, fixní `w-11 h-11` = 44×44 px, bez textu, stejná výška jako `Můj profil` / `Adresář` / `Přihlásit`; přihlášenému uloží volbu do profilu, anonymovi do `localStorage`). Karta **„Vzhled“** v `ProfilePage` (`Podle systému` / `Světlý` / `Tmavý`, ukládá se do `profiles.theme_preference`). Anonym a „Podle systému“: světlý jen když `prefers-color-scheme: light`, jinak tmavý (`resolveTheme` v `src/lib/theme.ts`; skript v `layout.tsx` nastaví třídu před vykreslením) |
 
 ---
 
@@ -125,3 +125,9 @@ Tyto tři typy inzerátů (zakládá je kdokoli přihlášený) mají pevně dan
    - Každý `<select>` v aplikaci **MUSÍ** mít `appearance-none` (`-webkit-appearance: none`), pevnou výšku `h-11` (ve filtrech a formulářích), dostatečný pravý padding `pr-9` (a `pl-10` pokud má vlevo ikonu) a vlastní šipku `<ChevronDown className="... pointer-events-none" />`.
    - Bez `appearance-none` Safari na macOS/iOS přepne `<select>` do nativního systémového vzhledu, který ignoruje `padding-left` i výšku a způsobí překrytí textu s ikonou.
 - **Jméno v profilu (D52):** pod poli Jméno a Příjmení nápověda `Bez titulů (Mgr., Ing. …), s rejstříkem MK ČR se porovnává jen jméno.`; tituly se odstraní při opuštění pole a při uložení.
+5. **Fixní rozměrová škála ovládacích prvků (`src/components/ui.tsx`, D59 — NEMĚNIT AD-HOC):**
+   - Každý nový ovládací prvek MUSÍ používat sdílené tokeny z `src/components/ui.tsx` místo ad-hoc paddingu a výšek, aby se rozměry při budoucích úpravách nerozcházely:
+     - **Hlavička (`Header.tsx`):** `headerBtn` (fixní `h-11` = 44 px pro `Můj profil`, `Adresář`, `Přihlásit`) a `headerIconBtn` (fixní čtverec `w-11 h-11` = 44×44 px pro přepínač vzhledu). Všechny prvky v pravé části hlavičky mají přesně 44 px na výšku.
+     - **Akční tlačítka na kartě (`JobCard.tsx`):** `cardActionBtn` (fixní `h-11` = 44 px pro `Mám zájem`, `Poptat spolupráci`, `Zájem odeslán`, `Kontakt navázán`, `Přijato`) a `cardIconBtn` (fixní čtverec `w-11 h-11` pro `×` zrušení).
+     - **Info boxy na kartě (`JobCard.tsx`):** `cardInfoBox` (`flex items-start gap-2 px-3 py-2 rounded-xl border-2 text-xs` + ikona `w-4 h-4`) společně pro `Odměna` i volitelné `Obsazeno`.
+     - **Inputy, selecty a tlačítka v modálech:** `inputCls` / `SelectBox` (`h-11`), `primaryBtn` / `secondaryBtn` / `dangerBtn` (`min-h-11 px-4 py-2`).
