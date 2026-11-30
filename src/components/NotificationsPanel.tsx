@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { NotificationItem } from '@/types/api';
 import { api, ApiError } from '@/lib/api';
 import { pluralDays } from '@/lib/format';
+import { FEATURES } from '@/lib/features';
 import { ModalShell, ErrorBox } from './ui';
 import { Bell } from 'lucide-react';
 
@@ -116,7 +117,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ onClose,
                 } ${n.type !== 'job_removed' && (n.jobId || INVITE_TYPES.includes(n.type)) ? 'hover:bg-[#FEF08A] dark:hover:bg-[#323644] cursor-pointer' : 'cursor-default'}`}
               >
                 <div className="break-words">{notificationText(n)}</div>
-                {n.type === 'job_match' && n.busyDays !== undefined && n.busyDays > 0 && (
+                {FEATURES.busyDaysWarning && n.type === 'job_match' && n.busyDays !== undefined && n.busyDays > 0 && (
                   <div className="mt-1 text-[11px] text-stone-700 dark:text-stone-300">
                     V tomto termínu máš {pluralDays(n.busyDays)} obsazeno
                   </div>

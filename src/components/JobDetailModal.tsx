@@ -28,6 +28,8 @@ interface JobDetailModalProps {
   primaryAction?: { label: string; onClick: () => void };
   /** D47: vlastník změnil fotky (smazání, popisek); rodič si načte inzeráty znovu. */
   onChanged?: () => void;
+  /** Kliknutí na odznak MK otevře detail ověření licence. */
+  onLicenceClick?: () => void;
 }
 
 const navBtn =
@@ -39,7 +41,7 @@ function formatCreated(iso: string): string {
 }
 
 /** D44: celý inzerát: plný popis, galerie fotek, odměna, zadavatel. Akce vlastníka a čipy zůstávají na kartě. */
-export const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: jobProp, typeInfo, startIndex = 0, onClose, onLogin, primaryAction, onChanged }) => {
+export const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: jobProp, typeInfo, startIndex = 0, onClose, onLogin, primaryAction, onChanged, onLicenceClick }) => {
   // D47: after a photo change the server returns the fresh job; it overrides the prop until the parent reloads.
   const [fresh, setFresh] = useState<{ base: PublicJob; job: PublicJob } | null>(null);
   const job = fresh && fresh.base === jobProp ? fresh.job : jobProp;
@@ -140,7 +142,14 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: jobProp, ty
           <X className="w-5 h-5" />
         </button>
 
-        <PosterByline name={job.poster.name} verified={job.poster.licenceVerified === true} unverified={job.poster.licenceUnverified === true} registryName={job.poster.licenceRegistryName} className="mb-3 pr-12" />
+        <PosterByline
+          name={job.poster.name}
+          verified={job.poster.licenceVerified === true}
+          unverified={job.poster.licenceUnverified === true}
+          registryName={job.poster.licenceRegistryName}
+          onLicenceClick={onLicenceClick}
+          className="mb-3 pr-12"
+        />
 
         <div className="flex items-start gap-3 mb-3">
           <IconTip text={typeInfo.label} className="mt-0.5">

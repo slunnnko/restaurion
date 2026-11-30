@@ -304,6 +304,16 @@ eq "first name of only a title -> 400 with fieldErrors" "$CODE/$(echo "$BODY" | 
 d1 --command "UPDATE profiles SET licence_verified = 0, licence_check_result = 'name_mismatch', licence_registry_name = 'Surma Radomír, Mgr., Ak. mal.' WHERE name = 'Worker Sest';" > /dev/null
 api - GET /api/directory
 eq "name_mismatch profile: licenceUnverified, not licenceVerified, no registry name (D52)" "$(echo "$BODY" | jq -r '[.entries[] | select(.name == "Worker Sest") | "\(.licenceUnverified)/\(has("licenceVerified"))/\(has("licenceRegistryName"))"] | .[0]')" "true/false/false"
+eq "name_mismatch profile: licenceCheckReason exposed for detail modal (D58)" "$(echo "$BODY" | jq -r '[.entries[] | select(.name == "Worker Sest") | .licenceCheckReason] | .[0]')" "name_mismatch"
+W6_ID="$(echo "$BODY" | jq -r '[.entries[] | select(.name == "Worker Sest") | .id] | .[0]')"
+api - POST /api/licence-report "{\"profileId\":\"$W6_ID\",\"note\":\"Neshoda jmena\"}"
+eq "anonymous licence-report -> 401 (D58)" "$CODE" 401
+api w1 POST /api/licence-report "{\"profileId\":\"$W6_ID\",\"note\":\"abc\"}"
+eq "short note licence-report -> 400 (D58)" "$CODE" 400
+api w1 POST /api/licence-report "{\"profileId\":\"no-such-profile\",\"note\":\"Neexistujici profil\"}"
+eq "unknown profile licence-report -> 404 (D58)" "$CODE" 404
+api w1 POST /api/licence-report "{\"profileId\":\"$W6_ID\",\"note\":\"Jmeno v rejstriku ma jiny tvar.\"}"
+eq "authenticated licence-report -> 200 ok (D58)" "$CODE/$(echo "$BODY" | jq -r '.ok')" "200/true"
 api w6 GET /api/profile
 eq "own profile shows the registry name without titles" "$(echo "$BODY" | jq -r '.profile.licenceCheck.registryName')" "Surma Radomír"
 d1 --command "UPDATE profiles SET licence_check_result = 'unavailable' WHERE name = 'Worker Sest';" > /dev/null

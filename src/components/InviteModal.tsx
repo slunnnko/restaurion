@@ -5,7 +5,7 @@ import { InviteOptionJob, PublicJob } from '@/types/api';
 import { api, ApiError } from '@/lib/api';
 import { CRAFT_CATEGORIES } from '@/lib/crafts';
 import { formatRange } from '@/lib/format';
-import { ModalShell, ErrorBox, FieldError, textareaCls, labelCls, primaryBtn, secondaryBtn } from './ui';
+import { ModalShell, ContactBox, ErrorBox, FieldError, textareaCls, labelCls, primaryBtn, secondaryBtn } from './ui';
 import { engagementBadge } from './engagementStatus';
 import { Calendar } from 'lucide-react';
 
@@ -98,6 +98,9 @@ export const InviteModal: React.FC<InviteModalProps> = ({ offer, onClose, onSent
       </div>
 
       <div className="space-y-3">
+        {offer.posterContact && (
+          <ContactBox contact={offer.posterContact} title="Kontakt na nabízejícího" />
+        )}
         {error && <ErrorBox message={error} />}
 
         <div>

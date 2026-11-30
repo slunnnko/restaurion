@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { PublicJob } from '@/types/api';
 import { api, ApiError } from '@/lib/api';
-import { ModalShell, FieldError, ErrorBox, textareaCls, labelCls, primaryBtn, secondaryBtn } from './ui';
+import { ModalShell, ContactBox, FieldError, ErrorBox, textareaCls, labelCls, primaryBtn, secondaryBtn } from './ui';
 import { Send, CheckCircle2, Church } from 'lucide-react';
 
 interface RespondModalProps {
@@ -34,7 +34,6 @@ export const RespondModal: React.FC<RespondModalProps> = ({ job, onClose, onSubm
       });
       setSent(true);
       onSubmitted();
-      setTimeout(onClose, 1500);
     } catch (err) {
       if (err instanceof ApiError && err.fieldErrors?.profile === 'name') {
         onNeedProfile();
@@ -57,14 +56,27 @@ export const RespondModal: React.FC<RespondModalProps> = ({ job, onClose, onSubm
   return (
     <ModalShell onClose={onClose} labelledBy="respond-title">
       {sent ? (
-        <div className="py-10 text-center">
-          <div className="w-14 h-14 bg-emerald-100 text-emerald-800 border-2 border-[#111111] shadow-[3px_3px_0px_#111111] rounded-2xl flex items-center justify-center mx-auto mb-3">
-            <CheckCircle2 className="w-7 h-7" />
+        <div className="py-4 space-y-4">
+          <div className="text-center">
+            <div className="w-14 h-14 bg-emerald-100 text-emerald-800 border-2 border-[#111111] shadow-[3px_3px_0px_#111111] rounded-2xl flex items-center justify-center mx-auto mb-3">
+              <CheckCircle2 className="w-7 h-7" />
+            </div>
+            <h3 className="font-serif text-xl font-bold text-[#111111] dark:text-white mb-1">Zájem odeslán</h3>
+            <p className="text-xs font-medium text-stone-700 dark:text-stone-300">
+              {isOffer ? 'Nabízející' : 'Zadavatel'} ({job.poster.name}) dostal upozornění. Můžeš se mu rovnou ozvat:
+            </p>
           </div>
-          <h3 className="font-serif text-xl font-bold text-[#111111] dark:text-white mb-1">Zájem odeslán</h3>
-          <p className="text-xs font-medium text-stone-700 dark:text-stone-300">
-            {isOffer ? 'Nabízející' : 'Zadavatel'} ({job.poster.name}) dostal upozornění. Jeho kontakty vidíš přímo u inzerátu.
-          </p>
+          {job.posterContact && (
+            <ContactBox
+              contact={job.posterContact}
+              title={isOffer ? 'Kontakt na nabízejícího' : 'Kontakt na zadavatele'}
+            />
+          )}
+          <div className="flex justify-end pt-1">
+            <button type="button" onClick={onClose} className={primaryBtn}>
+              Zavřít
+            </button>
+          </div>
         </div>
       ) : (
         <div>
@@ -79,6 +91,15 @@ export const RespondModal: React.FC<RespondModalProps> = ({ job, onClose, onSubm
               {isOffer ? 'Nabízí' : 'Zadavatel'}: <strong className="text-[#111111] dark:text-white font-extrabold">{job.poster.name}</strong> ({job.city})
             </div>
           </div>
+
+          {job.posterContact && (
+            <div className="mb-4">
+              <ContactBox
+                contact={job.posterContact}
+                title={isOffer ? 'Kontakt na nabízejícího' : 'Kontakt na zadavatele'}
+              />
+            </div>
+          )}
 
           {isMonument && (
             <div className="mb-4 p-3 bg-[#FEF08A]/60 dark:bg-[#FEF08A]/15 rounded-xl border-2 border-[#111111] dark:border-[#FEF08A]/60 text-xs text-[#111111] dark:text-stone-100 font-medium flex items-start gap-2">
@@ -107,7 +128,7 @@ export const RespondModal: React.FC<RespondModalProps> = ({ job, onClose, onSubm
             </div>
 
             <p className="text-[11px] font-bold text-stone-600 dark:text-stone-400">
-              Kontakty druhé strany vidí každý přihlášený. Tvé kontakty uvidí ten, kdo inzerát vložil.
+              Po odeslání zájmu dostane {isOffer ? 'nabízející' : 'zadavatel'} upozornění včetně tvých kontaktů.
             </p>
 
             {error && <ErrorBox message={error} />}
@@ -118,7 +139,7 @@ export const RespondModal: React.FC<RespondModalProps> = ({ job, onClose, onSubm
               </button>
               <button type="submit" disabled={isSending} className={primaryBtn}>
                 <Send className="w-3.5 h-3.5" />
-                <span>{isSending ? 'Odesílám…' : isOffer ? 'Poptat spolupráci' : 'Mám zájem'}</span>
+                <span>{isSending ? 'Odesílám…' : isOffer ? 'Poptat spolupráci' : 'Odeslat zájem'}</span>
               </button>
             </div>
           </form>

@@ -29,6 +29,9 @@ export type NotificationType =
 /** POST /api/engagements/:id actions ('contact' and 'no_deal' since D41, 'reopen' since D43). */
 export type EngagementAction = 'accept' | 'decline' | 'withdraw' | 'contact' | 'no_deal' | 'reopen';
 
+/** Definitive failed licence-check outcomes (D52); never includes unchecked or transient 'unavailable'. */
+export type LicenceFailureReason = 'not_found' | 'name_mismatch' | 'ambiguous' | 'taken';
+
 /** Public summary of a person. Never contains contacts or availability. */
 export interface PublicPerson {
   id: string;
@@ -42,9 +45,12 @@ export interface PublicPerson {
   licenceVerified?: true;
   /** D52: the last registry check definitively failed (not_found / name_mismatch / ambiguous / taken). Never set for unchecked or 'unavailable'. */
   licenceUnverified?: true;
+  /** Public reason of a failed automatic check (only when licenceUnverified is true; never reveals the registry holder name). */
+  licenceCheckReason?: LicenceFailureReason;
   licenceScope?: string[]; // permit scopes from the registry
   licenceRegistryUrl?: string; // `${base}/rejstrik/<id>`
   licenceRegistryName?: string; // holder name in the registry (only when verified)
+  licenceCheckedAt?: string; // SQLite UTC timestamp of last check
 }
 
 export interface ContactInfo {
@@ -121,7 +127,18 @@ export interface PublicJob {
     contactedAt?: string;
   };
   createdAt: string;
-  poster: { id: string; name: string; group: DirectoryGroup; licenceVerified?: true; licenceUnverified?: true; licenceRegistryName?: string };
+  poster: {
+    id: string;
+    name: string;
+    group: DirectoryGroup;
+    licenceVerified?: true;
+    licenceUnverified?: true;
+    licenceCheckReason?: LicenceFailureReason;
+    licenceRegistryName?: string;
+    licenceRegistryUrl?: string;
+    licenceScope?: string[];
+    licenceCheckedAt?: string;
+  };
   interestedCount: number; // pending + accepted engagements
   /** Author only (D43): declined + withdrawn engagements, which stay listed in `Zájemci`. */
   endedCount?: number;
@@ -329,6 +346,8 @@ export interface NotificationItem {
 //   re-checks it in the registry (D49); a failing check never fails the save → OwnProfile.licenceCheck.
 // POST /api/profile/licence-check           → { profile: OwnProfile } re-checks the saved number in the MK ČR registry (D49); no saved number 400;
 //                                           429 after 5 per hour; 401 without session. 'unavailable' keeps an earlier verification.
+// POST /api/licence-report {profileId, note (5..1000 chars), jobId?} → { ok: true } (session only; 400/401/404/429/502/503;
+//                                           rate-limited 5/h per user; sends an e-mail via Resend to ADMIN_EMAILS).
 // POST /api/availability {dateFrom, dateTo, note?} → 201 { block }
 // PUT  /api/availability/:id {dateFrom, dateTo, note?} → { block } (owner only; foreign or missing id → 404;
 //                                           same validation as POST, 400 with fieldErrors)

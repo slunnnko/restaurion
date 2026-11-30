@@ -1,10 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { DirectoryEntry, DirectoryGroup } from '@/types/api';
 import { CRAFT_CATEGORIES } from '@/lib/crafts';
 import { ContactsOrLogin } from './ui';
-import { BadgeCheck, MapPin, ShieldCheck, Building2, UserRound } from 'lucide-react';
+import { LicenceDetailModal } from './LicenceDetailModal';
+import { BadgeCheck, MapPin, ShieldCheck, Building2, UserRound, Info } from 'lucide-react';
 
 export const GROUP_LABEL: Record<DirectoryGroup, string> = {
   firm: 'Firma',
@@ -22,11 +23,14 @@ const GROUP_CLS: Record<DirectoryGroup, string> = {
 interface DirectoryCardProps {
   entry: DirectoryEntry;
   onLogin: () => void;
+  isLoggedIn?: boolean;
 }
 
-export const DirectoryCard: React.FC<DirectoryCardProps> = ({ entry, onLogin }) => {
+export const DirectoryCard: React.FC<DirectoryCardProps> = ({ entry, onLogin, isLoggedIn }) => {
+  const [licenceOpen, setLicenceOpen] = useState(false);
   const GroupIcon = entry.group === 'firm' ? Building2 : entry.group === 'licensed' ? ShieldCheck : UserRound;
   const labelFor = (id: string) => CRAFT_CATEGORIES.find((c) => c.id === id)?.label ?? id;
+  const loggedIn = isLoggedIn ?? Boolean(entry.contact);
 
   return (
     <article className="rounded-2xl flex flex-col justify-between overflow-hidden bg-white dark:bg-[#1C1E26] border-2 border-[#111111] dark:border-stone-500 shadow-[5px_5px_0px_#111111] dark:shadow-[5px_5px_0px_#000000]">
@@ -84,22 +88,25 @@ export const DirectoryCard: React.FC<DirectoryCardProps> = ({ entry, onLogin }) 
           )}
         </div>
         {entry.licenceNumber && entry.licenceUnverified && !entry.licenceVerified && (
-          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold px-2 py-0.5 rounded-md border-2 border-[#111111] dark:border-stone-500 bg-orange-200 dark:bg-orange-900 text-[#111111] dark:text-orange-100">
-            Nepodařilo se ověřit v rejstříku MK ČR
-          </span>
+          <button
+            type="button"
+            onClick={() => setLicenceOpen(true)}
+            className="inline-flex items-center gap-1.5 text-xs font-extrabold px-2.5 py-1 rounded-md border-2 border-[#111111] dark:border-stone-500 bg-stone-200 dark:bg-stone-700 hover:bg-stone-300 dark:hover:bg-stone-600 text-stone-800 dark:text-stone-100 shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] transition-colors cursor-pointer"
+          >
+            <Info className="w-3.5 h-3.5 shrink-0" />
+            <span>Nepodařilo se ověřit v rejstříku MK ČR</span>
+          </button>
         )}
         {entry.licenceNumber && entry.licenceVerified && (
           <div className="text-xs space-y-0.5">
-            <span className="inline-flex items-center gap-1.5 font-extrabold text-emerald-700 dark:text-emerald-400">
+            <button
+              type="button"
+              onClick={() => setLicenceOpen(true)}
+              className="inline-flex items-center gap-1.5 font-extrabold text-emerald-700 dark:text-emerald-400 underline underline-offset-2 hover:text-emerald-900 dark:hover:text-emerald-300 cursor-pointer"
+            >
               <BadgeCheck className="w-3.5 h-3.5 shrink-0" />
-              {entry.licenceRegistryUrl ? (
-                <a href={entry.licenceRegistryUrl} target="_blank" rel="noopener noreferrer" className="underline">
-                  Nalezeno v rejstříku MK ČR
-                </a>
-              ) : (
-                'Nalezeno v rejstříku MK ČR'
-              )}
-            </span>
+              <span>Nalezeno v rejstříku MK ČR</span>
+            </button>
             {entry.licenceRegistryName && (
               <p className="text-stone-700 dark:text-stone-300 break-words">
                 Nalezeno v rejstříku MK ČR: {entry.licenceRegistryName}
@@ -112,6 +119,25 @@ export const DirectoryCard: React.FC<DirectoryCardProps> = ({ entry, onLogin }) 
         )}
         <ContactsOrLogin contact={entry.contact} onLogin={onLogin} />
       </div>
+      {licenceOpen && (entry.licenceVerified || entry.licenceUnverified) && (
+        <LicenceDetailModal
+          info={{
+            profileId: entry.id,
+            name: entry.name,
+            verified: entry.licenceVerified === true,
+            unverified: entry.licenceUnverified === true,
+            licenceNumber: entry.licenceNumber,
+            registryName: entry.licenceRegistryName,
+            registryUrl: entry.licenceRegistryUrl,
+            scope: entry.licenceScope,
+            checkReason: entry.licenceCheckReason,
+            checkedAt: entry.licenceCheckedAt,
+          }}
+          isLoggedIn={loggedIn}
+          onLogin={onLogin}
+          onClose={() => setLicenceOpen(false)}
+        />
+      )}
     </article>
   );
 };

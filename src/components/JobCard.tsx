@@ -6,14 +6,33 @@ import { api, ApiError } from '@/lib/api';
 import { CRAFT_CATEGORIES } from '@/lib/crafts';
 import { jobPhotoList } from '@/lib/photos';
 import { formatRange, formatShortDay, placeLabel, pluralDays, rewardDisplay } from '@/lib/format';
-import { ContactsOrLogin, ErrorBox, ContactButton, NoDealButton, IconTip, PosterByline, primaryBtn, secondaryBtn, dangerBtn } from './ui';
+import { FEATURES } from '@/lib/features';
+import { ErrorBox, ContactButton, NoDealButton, IconTip, PosterByline, primaryBtn, secondaryBtn, dangerBtn } from './ui';
 import { engagementBadge } from './engagementStatus';
-import { ActionMenu, MenuAction, iconBtn } from './ActionMenu';
-import { InterestedList, PersonChip } from './InterestedList';
+import { ActionMenu, MenuAction } from './ActionMenu';
+import { InterestedList } from './InterestedList';
 import { WithdrawModal } from './WithdrawModal';
 import { JobDetailModal } from './JobDetailModal';
 import { DeleteJobModal } from './DeleteJobModal';
-import { MapPin, Calendar, Coins, ShieldCheck, Church, ArrowRight, UserCheck, Pencil, Trash2, X, Images } from 'lucide-react';
+import { LicenceDetailModal } from './LicenceDetailModal';
+import { MyInterestModal } from './MyInterestModal';
+import {
+  MapPin,
+  Calendar,
+  CalendarOff,
+  Coins,
+  ShieldCheck,
+  Church,
+  ArrowRight,
+  UserCheck,
+  Pencil,
+  Trash2,
+  X,
+  Images,
+  Check,
+  Handshake,
+  Phone,
+} from 'lucide-react';
 import { HammerLogo } from './HammerLogo';
 
 interface JobCardProps {
@@ -26,7 +45,9 @@ interface JobCardProps {
   onChanged: () => void;
   onEdit: (job: PublicJob) => void;
   onLogin: () => void;
-  /** Jméno přihlášeného (čip vlastního zájmu). */
+  /** Přihlášený uživatel (kvůli hlášení v detailu licence). */
+  isLoggedIn?: boolean;
+  /** Jméno přihlášeného (ponecháno pro zpětnou kompatibilitu). */
   viewerName?: string;
   /** Správce (ADMIN_EMAILS) smí smazat jakýkoli inzerát. */
   isAdmin?: boolean;
@@ -69,6 +90,7 @@ export const JobCard: React.FC<JobCardProps> = ({
   onChanged,
   onEdit,
   onLogin,
+  isLoggedIn,
   viewerName = '',
   isAdmin = false,
   onDeleteJob,
@@ -83,6 +105,9 @@ export const JobCard: React.FC<JobCardProps> = ({
   }, [autoOpenDetail]);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [interestOpen, setInterestOpen] = useState(false);
+  const [licenceOpen, setLicenceOpen] = useState(false);
+  const loggedIn = isLoggedIn ?? Boolean(viewerName || job.posterContact || job.isMine);
 
   const isCulturalMonument =
     job.monumentStatus === 'cultural_monument' || job.monumentStatus === 'national_monument';
@@ -115,25 +140,27 @@ export const JobCard: React.FC<JobCardProps> = ({
   const myInterest = isOffer && !job.isMine ? (legacyInterest ?? inviteState) : legacyInterest;
   const [actionError, setActionError] = useState('');
 
-  const run = async (fn: () => Promise<void>) => {
+  const run = async <T,>(fn: () => Promise<T>): Promise<T> => {
     setBusy(true);
     try {
-      await fn();
+      return await fn();
     } finally {
       setBusy(false);
     }
   };
 
-  const decideInvite = (action: 'accept' | 'decline' | 'contact' | 'no_deal' | 'reopen') =>
+  const decideInvite = (action: 'accept' | 'decline' | 'contact' | 'no_deal' | 'reopen'): Promise<boolean> =>
     run(async () => {
-      if (action === 'decline' && !window.confirm(`Opravdu odmítnout pozvánku na „${job.title}“? Zadavatel dostane upozornění.`)) return;
-      if (action === 'reopen' && !window.confirm(`Vrátit jednání o „${job.title}“ zpět? Zadavatel dostane upozornění.`)) return;
+      if (action === 'decline' && !window.confirm(`Opravdu odmítnout pozvánku na „${job.title}“? Zadavatel dostane upozornění.`)) return false;
+      if (action === 'reopen' && !window.confirm(`Vrátit jednání o „${job.title}“ zpět? Zadavatel dostane upozornění.`)) return false;
       setActionError('');
       try {
         await api(`/api/engagements/${encodeURIComponent(eng?.id ?? '')}`, { method: 'POST', body: { action } });
         onChanged();
+        return true;
       } catch (err) {
         setActionError(err instanceof ApiError ? err.message : 'Akci se nepodařilo provést.');
+        return false;
       }
     });
 
@@ -178,34 +205,83 @@ export const JobCard: React.FC<JobCardProps> = ({
   if (canDelete) {
     actions.push({ key: 'delete', label: 'Smazat', icon: Trash2, danger: true, onSelect: handleDelete, disabled: busy });
   }
-  const endedBlock = endedEng ? (
-    <div className="mb-2">
-      <div className="text-[11px] font-extrabold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-1.5">Tvůj zájem</div>
-      <div className="flex flex-wrap items-center gap-2">
-        <PersonChip name={viewerName || 'Ty'} muted badge={engagementBadge(endedEng)} />
-        {endedEng.canReopen && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void decideInvite('reopen')}
-            className={`${secondaryBtn} !min-h-8 !px-2.5 !py-1`}
-          >
-            Vrátit
-          </button>
-        )}
-      </div>
-      {actionError && (
-        <div className="mt-2">
-          <ErrorBox message={actionError} />
-        </div>
+  const hasLicenceBadge = job.poster.licenceVerified === true || job.poster.licenceUnverified === true;
+  const openLicenceDetail = () => setLicenceOpen(true);
+
+  // D43: ukončený zájem jako kompaktní šedý štítek s možností „Vrátit“ (bez samostatné sekce „Tvůj zájem“).
+  const endedInline = endedEng ? (
+    <div className="inline-flex flex-wrap items-center gap-1.5 shrink-0">
+      <span
+        className={`inline-flex items-center min-h-9 px-3 py-1 rounded-xl border-2 border-[#111111] dark:border-stone-500 text-xs font-extrabold opacity-75 ${
+          engagementBadge(endedEng).cls
+        }`}
+      >
+        {engagementBadge(endedEng).label}
+      </span>
+      {endedEng.canReopen && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void decideInvite('reopen')}
+          className={`${secondaryBtn} !min-h-9 !px-3 !py-1`}
+        >
+          Vrátit
+        </button>
       )}
     </div>
   ) : null;
 
-  // F3: jméno zadavatele je dole vlevo, u tlačítka „Mám zájem“ (nebo pod blokem akcí).
+  // F3: jméno zadavatele je dole vlevo, u tlačítka „Mám zájem“ nebo stavového tlačítka „Zájem odeslán“.
   const byline = (
-    <PosterByline name={job.poster.name} verified={job.poster.licenceVerified === true} unverified={job.poster.licenceUnverified === true} registryName={job.poster.licenceRegistryName} />
+    <PosterByline
+      name={job.poster.name}
+      verified={job.poster.licenceVerified === true}
+      unverified={job.poster.licenceUnverified === true}
+      registryName={job.poster.licenceRegistryName}
+      onLicenceClick={hasLicenceBadge ? openLicenceDetail : undefined}
+    />
   );
+
+  const openInterestModal = () => {
+    setActionError('');
+    setInterestOpen(true);
+  };
+
+  // Aktivní zájem nahrazuje tlačítko „Mám zájem“ přímo na jeho místě (vpravo od jména zadavatele).
+  const isActiveJobInterest = !job.isMine && !isOffer && !isInvitedToMe && (engStatus === 'pending' || engStatus === 'accepted');
+  const interestControl = isActiveJobInterest ? (
+    <div className="inline-flex items-center gap-1.5 shrink-0">
+      <button
+        type="button"
+        onClick={openInterestModal}
+        title="Zobrazit kontakt zadavatele a možnosti zájmu"
+        className={`inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[#111111] dark:border-stone-400 shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_#111111] transition-all cursor-pointer ${
+          engStatus === 'accepted'
+            ? 'bg-emerald-100 dark:bg-emerald-950 hover:bg-emerald-200 dark:hover:bg-emerald-900 text-emerald-950 dark:text-emerald-200'
+            : contacted
+              ? 'bg-sky-100 dark:bg-sky-950 hover:bg-sky-200 dark:hover:bg-sky-900 text-sky-950 dark:text-sky-200'
+              : 'bg-emerald-50 dark:bg-emerald-950/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/80 text-emerald-950 dark:text-emerald-200'
+        }`}
+      >
+        {contacted ? <Handshake className="w-3.5 h-3.5 shrink-0" /> : <Check className="w-3.5 h-3.5 shrink-0" />}
+        <span>{engStatus === 'accepted' ? 'Přijato' : contacted ? 'Kontakt navázán' : 'Zájem odeslán'}</span>
+      </button>
+      {!contacted && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => setWithdrawOpen(true)}
+          aria-label={engStatus === 'accepted' ? 'Odstoupit' : 'Zrušit zájem'}
+          title={engStatus === 'accepted' ? 'Odstoupit' : 'Zrušit zájem'}
+          className="inline-flex items-center justify-center w-11 h-11 shrink-0 rounded-xl border-2 border-[#111111] dark:border-stone-400 bg-white dark:bg-[#252834] hover:bg-red-100 dark:hover:bg-red-950/60 text-[#111111] dark:text-white shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] transition-all cursor-pointer disabled:opacity-60"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      )}
+    </div>
+  ) : null;
+
+  const bottomRightSlot = primaryButton ?? interestControl ?? (!job.isMine && !isOffer && engStatus === 'declined' ? endedInline : null);
 
   const labelFor = (id: string) => CRAFT_CATEGORIES.find((c) => c.id === id)?.label ?? id;
 
@@ -317,9 +393,15 @@ export const JobCard: React.FC<JobCardProps> = ({
           </span>
         </div>
 
-        {!isOffer && !job.isMine && job.myBusyDays !== undefined && job.myBusyDays > 0 && (
-          <div className="mb-2.5 px-3 py-1.5 rounded-lg bg-[#FEF08A]/60 dark:bg-[#FEF08A]/15 border-2 border-[#111111] dark:border-[#FEF08A]/50 text-[11px] font-extrabold text-[#111111] dark:text-[#FEF08A]">
-            V tomto termínu máš {pluralDays(job.myBusyDays)} obsazeno
+        {FEATURES.busyDaysWarning && !isOffer && !job.isMine && job.myBusyDays !== undefined && job.myBusyDays > 0 && (
+          <div className="flex items-start gap-2 px-3 py-2 rounded-xl bg-[#FEF08A]/50 dark:bg-[#FEF08A]/15 border-2 border-[#111111] dark:border-[#FEF08A]/50 text-xs mb-2.5">
+            <CalendarOff className="w-4 h-4 text-[#111111] dark:text-[#FEF08A] shrink-0 mt-0.5" />
+            <div className="min-w-0 flex-1 leading-snug">
+              <span className="text-[11px] font-bold text-stone-600 dark:text-[#FEF08A]/80 mr-1.5">Obsazeno:</span>
+              <span className="font-extrabold text-[#111111] dark:text-[#FEF08A] break-words">
+                V tomto termínu máš {pluralDays(job.myBusyDays)} obsazeno
+              </span>
+            </div>
           </div>
         )}
 
@@ -334,26 +416,11 @@ export const JobCard: React.FC<JobCardProps> = ({
           </div>
         </div>
 
-        {/* Kontakty zadavatele: přihlášený je vidí hned, anonym dostane tlačítko přihlášení */}
-        {!job.isMine && (
-          <div className="mb-3">
-            <ContactsOrLogin contact={job.posterContact} onLogin={onLogin} />
-          </div>
-        )}
-
-        {/* Akce */}
+        {/* Akce nad spodním řádkem (vlastní zájemci, pozvánky, nabídky, případně vrácení odstoupení) */}
         {job.isMine ? (
           <InterestedList job={job} onChanged={onChanged} showHeading />
-        ) : engStatus === 'declined' ? (
-          // D40: odmítnutý zájem (z obou stran) nemá tlačítko „Mám zájem“ (opakovaná reakce by skončila 409); D43: zůstává čip s popiskem.
-          <div>
-            {endedBlock}
-            {!noDeal && eng?.initiatedBy !== 'poster' && (
-              <div className="text-xs font-bold text-stone-500 dark:text-stone-400">Zadavatel u tohoto inzerátu vybral jinak.</div>
-            )}
-          </div>
         ) : isInvitedToMe ? (
-          <div>
+          <div className="mb-3">
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-1.5">
               Pozvánka od zadavatele
             </div>
@@ -362,7 +429,15 @@ export const JobCard: React.FC<JobCardProps> = ({
                 <div className="mb-2 text-xs font-bold text-stone-600 dark:text-stone-400">
                   Nepotvrzeno – lhůta vypršela. Ozvi se zadavateli.
                 </div>
-                <ContactButton disabled={busy} onClick={() => void decideInvite('contact')} />
+                <div className="flex flex-wrap items-center gap-2">
+                  <ContactButton disabled={busy} onClick={() => void decideInvite('contact')} />
+                  {job.posterContact && (
+                    <button type="button" onClick={openInterestModal} className={secondaryBtn}>
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>Kontakt</span>
+                    </button>
+                  )}
+                </div>
               </>
             ) : (
               <>
@@ -397,6 +472,12 @@ export const JobCard: React.FC<JobCardProps> = ({
                       <ContactButton disabled={busy} onClick={() => void decideInvite('contact')} />
                     </>
                   )}
+                  {job.posterContact && (
+                    <button type="button" onClick={openInterestModal} className={secondaryBtn}>
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>Kontakt</span>
+                    </button>
+                  )}
                 </div>
               </>
             )}
@@ -407,41 +488,40 @@ export const JobCard: React.FC<JobCardProps> = ({
             )}
           </div>
         ) : isOffer ? (
-          <div className="space-y-3">
-            {(engStatus === 'pending' || engStatus === 'accepted') && (
-              <div>
-                <div className="text-[11px] font-extrabold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-1.5">
-                  Tvůj zájem
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <PersonChip name={viewerName || 'Ty'} />
+          ((engStatus === 'pending' || engStatus === 'accepted') || invites.length > 0) && (
+            <div className="space-y-2 mb-3">
+              {(engStatus === 'pending' || engStatus === 'accepted') && (
+                <div className="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={openInterestModal}
+                    className="inline-flex items-center gap-1.5 min-h-9 px-3 py-1 rounded-xl text-xs font-extrabold bg-emerald-50 dark:bg-emerald-950/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/80 text-emerald-950 dark:text-emerald-200 border-2 border-[#111111] dark:border-stone-400 shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] cursor-pointer"
+                  >
+                    <Check className="w-3.5 h-3.5 shrink-0" />
+                    <span>Zájem odeslán</span>
+                  </button>
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() => setWithdrawOpen(true)}
                     aria-label="Zrušit zájem"
                     title="Zrušit zájem"
-                    className={`${iconBtn} bg-white dark:bg-[#252834] hover:bg-red-100 dark:hover:bg-red-950/60 text-[#111111] dark:text-white`}
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-xl border-2 border-[#111111] dark:border-stone-400 bg-white dark:bg-[#252834] hover:bg-red-100 dark:hover:bg-red-950/60 text-[#111111] dark:text-white shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
-              </div>
-            )}
-            {invites.length > 0 && (
-              <div>
-                <div className="text-[11px] font-extrabold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-1.5">
-                  Tvůj zájem
-                </div>
-                <ul className="flex flex-wrap gap-2">
+              )}
+              {invites.length > 0 && (
+                <ul className="flex flex-wrap gap-1.5">
                   {invites.map((i) => (
                     <li
                       key={i.engagementId}
-                      className="inline-flex items-center gap-2 min-h-10 px-3 py-1 rounded-xl border-2 border-[#111111] dark:border-stone-500 bg-[#FFFDF7] dark:bg-[#262933] shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] text-xs font-extrabold text-[#111111] dark:text-white"
+                      className="inline-flex items-center gap-1.5 min-h-8 px-2.5 py-1 rounded-xl border-2 border-[#111111] dark:border-stone-500 bg-[#FFFDF7] dark:bg-[#262933] text-[11px] font-extrabold text-[#111111] dark:text-white"
                     >
-                      <span className="truncate max-w-[11rem]">{i.jobTitle}</span>
+                      <span className="truncate max-w-[10rem]">{i.jobTitle}</span>
                       <span
-                        className={`px-2 py-0.5 rounded-full border-2 border-[#111111] dark:border-stone-400 text-[10px] font-extrabold ${
+                        className={`px-2 py-0.5 rounded-full border border-[#111111] dark:border-stone-400 text-[10px] font-extrabold ${
                           engagementBadge({ ...i, initiatedBy: 'poster' }).cls
                         }`}
                       >
@@ -450,52 +530,33 @@ export const JobCard: React.FC<JobCardProps> = ({
                     </li>
                   ))}
                 </ul>
-              </div>
-            )}
-          </div>
-        ) : engStatus === 'pending' || engStatus === 'accepted' ? (
-          <div>
-            <div className="text-[11px] font-extrabold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-1.5">
-              Tvůj zájem
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <PersonChip name={viewerName || 'Ty'} badge={engagementBadge({ status: engStatus, contactedAt: eng?.contactedAt })} />
-              {engStatus === 'pending' && !contacted && <ContactButton small disabled={busy} onClick={() => void decideInvite('contact')} />}
-              {contacted ? (
-                <NoDealButton small disabled={busy} onConfirm={() => void decideInvite('no_deal')} />
-              ) : (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setWithdrawOpen(true)}
-                  aria-label="Odstoupit"
-                  title="Odstoupit"
-                  className={`${iconBtn} bg-white dark:bg-[#252834] hover:bg-red-100 dark:hover:bg-red-950/60 text-[#111111] dark:text-white`}
-                >
-                  <X className="w-4 h-4" />
-                </button>
               )}
             </div>
-            {actionError && (
-              <div className="mt-2">
-                <ErrorBox message={actionError} />
-              </div>
-            )}
-            {engStatus === 'accepted' && (
-              <div className="mt-1.5 text-xs font-extrabold text-emerald-800 dark:text-emerald-300">Zadavatel tě přijal</div>
-            )}
+          )
+        ) : engStatus === 'withdrawn' && endedInline ? (
+          <div className="mb-2.5 flex flex-wrap items-center gap-2">
+            {endedInline}
+            {actionError && <ErrorBox message={actionError} />}
           </div>
-        ) : (
-          endedBlock
-        )}
+        ) : null}
 
-        {primaryButton ? (
-          <div className="flex items-center gap-3 mt-3">
-            <div className="flex-1 min-w-0">{byline}</div>
-            {primaryButton}
+        {bottomRightSlot ? (
+          <div className="flex flex-wrap items-center justify-between gap-2.5 mt-3">
+            <div className="flex-1 min-w-[10rem]">{byline}</div>
+            {bottomRightSlot}
           </div>
         ) : (
           <div className="mt-3">{byline}</div>
+        )}
+        {!isInvitedToMe && engStatus !== 'withdrawn' && actionError && (
+          <div className="mt-2">
+            <ErrorBox message={actionError} />
+          </div>
+        )}
+        {!job.isMine && !isOffer && engStatus === 'declined' && !noDeal && eng?.initiatedBy !== 'poster' && (
+          <div className="mt-2 text-xs font-bold text-stone-500 dark:text-stone-400">
+            Zadavatel u tohoto inzerátu vybral jinak.
+          </div>
         )}
       </div>
       {detail && (
@@ -504,6 +565,14 @@ export const JobCard: React.FC<JobCardProps> = ({
           typeInfo={info}
           startIndex={detail.index}
           onChanged={onChanged}
+          onLicenceClick={
+            hasLicenceBadge
+              ? () => {
+                  setDetail(null);
+                  setLicenceOpen(true);
+                }
+              : undefined
+          }
           onClose={() => setDetail(null)}
           onLogin={() => {
             setDetail(null);
@@ -520,6 +589,51 @@ export const JobCard: React.FC<JobCardProps> = ({
                 }
               : undefined
           }
+        />
+      )}
+      {interestOpen && eng && (
+        <MyInterestModal
+          job={job}
+          busy={busy}
+          error={actionError}
+          onContact={() => void decideInvite('contact')}
+          onNoDeal={() => {
+            void decideInvite('no_deal').then((ok) => {
+              if (ok) setInterestOpen(false);
+            });
+          }}
+          onWithdraw={() => {
+            setActionError('');
+            setInterestOpen(false);
+            setWithdrawOpen(true);
+          }}
+          onClose={() => {
+            setActionError('');
+            setInterestOpen(false);
+          }}
+        />
+      )}
+      {licenceOpen && hasLicenceBadge && (
+        <LicenceDetailModal
+          info={{
+            profileId: job.poster.id,
+            name: job.poster.name,
+            verified: job.poster.licenceVerified === true,
+            unverified: job.poster.licenceUnverified === true,
+            registryName: job.poster.licenceRegistryName,
+            registryUrl: job.poster.licenceRegistryUrl,
+            scope: job.poster.licenceScope,
+            checkReason: job.poster.licenceCheckReason,
+            checkedAt: job.poster.licenceCheckedAt,
+          }}
+          jobId={job.id}
+          isLoggedIn={loggedIn}
+          onLogin={() => {
+            setDetail(null);
+            setLicenceOpen(false);
+            onLogin();
+          }}
+          onClose={() => setLicenceOpen(false)}
         />
       )}
       {deleteOpen && onDeleteJob && (

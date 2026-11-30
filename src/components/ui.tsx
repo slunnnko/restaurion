@@ -322,29 +322,70 @@ export const IconTip: React.FC<{ text: string; children: React.ReactNode; classN
   );
 };
 
-/** D51: byline of a listing: initials avatar, poster name and the MK mark only when the registry check found the licence (D49). */
-export const PosterByline: React.FC<{ name: string; verified?: boolean; unverified?: boolean; registryName?: string; className?: string }> = ({ name, verified = false, unverified = false, registryName, className = '' }) => (
-  <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 flex-1 ${className}`}>
-    <span
-      aria-hidden="true"
-      className="w-9 h-9 rounded-lg shrink-0 flex items-center justify-center bg-[#FEF08A] text-[#111111] border-2 border-[#111111] dark:border-stone-500 text-xs font-extrabold"
-    >
-      {initials(name)}
+/** D51: byline of a listing: initials avatar, poster name and clickable MK mark (green verified / grey unverified). */
+export const PosterByline: React.FC<{
+  name: string;
+  verified?: boolean;
+  unverified?: boolean;
+  registryName?: string;
+  onLicenceClick?: () => void;
+  className?: string;
+}> = ({ name, verified = false, unverified = false, registryName, onLicenceClick, className = '' }) => {
+  const verifiedText = `Nalezeno v rejstříku MK ČR${registryName ? `: ${registryName}` : ''}`;
+  const unverifiedText = 'Číslo povolení se nepodařilo ověřit v rejstříku MK ČR';
+  const verifiedChip = (
+    <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-emerald-600 text-white border-2 border-[#111111] dark:border-stone-500 text-[10px] font-extrabold">
+      MK
     </span>
-    <span className="text-[15px] font-extrabold leading-tight text-[#111111] dark:text-white break-words min-w-0">{name}</span>
-    {verified && (
-      <IconTip align="end" text={`Nalezeno v rejstříku MK ČR${registryName ? `: ${registryName}` : ''}`}>
-        <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-emerald-600 text-white border-2 border-[#111111] dark:border-stone-500 text-[10px] font-extrabold">
-          MK
-        </span>
-      </IconTip>
-    )}
-    {!verified && unverified && (
-      <IconTip align="end" text="Číslo povolení se nepodařilo ověřit v rejstříku MK ČR">
-        <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-orange-500 dark:bg-orange-600 text-white border-2 border-[#111111] dark:border-stone-500 text-[10px] font-extrabold">
-          MK
-        </span>
-      </IconTip>
-    )}
-  </div>
-);
+  );
+  const unverifiedChip = (
+    <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-stone-500 dark:bg-stone-600 text-white border-2 border-[#111111] dark:border-stone-500 text-[10px] font-extrabold">
+      MK
+    </span>
+  );
+
+  return (
+    <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 flex-1 ${className}`}>
+      <span
+        aria-hidden="true"
+        className="w-9 h-9 rounded-lg shrink-0 flex items-center justify-center bg-[#FEF08A] text-[#111111] border-2 border-[#111111] dark:border-stone-500 text-xs font-extrabold"
+      >
+        {initials(name)}
+      </span>
+      <span className="text-[15px] font-extrabold leading-tight text-[#111111] dark:text-white break-words min-w-0">{name}</span>
+      {verified &&
+        (onLicenceClick ? (
+          <button
+            type="button"
+            onClick={onLicenceClick}
+            title={`${verifiedText} – zobrazit detail ověření`}
+            aria-label={`${verifiedText} – zobrazit detail ověření`}
+            className="inline-flex shrink-0 cursor-pointer rounded-md hover:scale-105 hover:brightness-95 transition-transform outline-hidden focus-visible:ring-2 focus-visible:ring-[#FF5733]"
+          >
+            {verifiedChip}
+          </button>
+        ) : (
+          <IconTip align="end" text={verifiedText}>
+            {verifiedChip}
+          </IconTip>
+        ))}
+      {!verified &&
+        unverified &&
+        (onLicenceClick ? (
+          <button
+            type="button"
+            onClick={onLicenceClick}
+            title={`${unverifiedText} – zobrazit detail ověření`}
+            aria-label={`${unverifiedText} – zobrazit detail ověření`}
+            className="inline-flex shrink-0 cursor-pointer rounded-md hover:scale-105 hover:brightness-95 transition-transform outline-hidden focus-visible:ring-2 focus-visible:ring-[#FF5733]"
+          >
+            {unverifiedChip}
+          </button>
+        ) : (
+          <IconTip align="end" text={unverifiedText}>
+            {unverifiedChip}
+          </IconTip>
+        ))}
+    </div>
+  );
+};

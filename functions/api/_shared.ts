@@ -8,6 +8,7 @@ import type {
   BookedJob,
   ContactInfo,
   DirectoryGroup,
+  LicenceFailureReason,
   MyEngagement,
   MyInvite,
   OwnProfile,
@@ -134,11 +135,20 @@ export async function createSession(db: D1Database, userId: string): Promise<str
   return `restaurion_session=${encodeURIComponent(rawToken)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`;
 }
 
+/** Parses the comma-separated ADMIN_EMAILS env var into trimmed non-empty e-mails. */
+export function parseAdminEmails(env: Pick<Env, 'ADMIN_EMAILS'>): string[] {
+  if (!env.ADMIN_EMAILS) return [];
+  return env.ADMIN_EMAILS.split(',')
+    .map((e) => e.trim())
+    .filter(Boolean);
+}
+
 /** True when the e-mail is listed in the ADMIN_EMAILS env var (comma-separated, case-insensitive). */
 export function isAdmin(env: Pick<Env, 'ADMIN_EMAILS'>, email: string | null | undefined): boolean {
-  if (!email || !env.ADMIN_EMAILS) return false;
+  if (!email) return false;
   const wanted = email.trim().toLowerCase();
-  return env.ADMIN_EMAILS.split(',').some((e) => e.trim().toLowerCase() === wanted && wanted !== '');
+  if (!wanted) return false;
+  return parseAdminEmails(env).some((e) => e.toLowerCase() === wanted);
 }
 
 /** Returns the session user id, or a 401 JSON response. */
@@ -344,24 +354,50 @@ function isLicenceCheckResult(v: unknown): v is LicenceCheckResult {
   return v === 'verified' || v === 'not_found' || v === 'name_mismatch' || v === 'ambiguous' || v === 'taken' || v === 'unavailable';
 }
 
-const UNVERIFIED_RESULTS = new Set(['not_found', 'name_mismatch', 'ambiguous', 'taken']);
+const UNVERIFIED_RESULTS = new Set<LicenceFailureReason>(['not_found', 'name_mismatch', 'ambiguous', 'taken']);
 
-/** The ONE rule for the public verified-licence fields (D49): the registry found the number AND it is set. `prefix` reads joined columns (e.g. 'a_'). */
+export interface VerifiedLicencePublicFields {
+  licenceVerified?: true;
+  licenceUnverified?: true;
+  licenceCheckReason?: LicenceFailureReason;
+  licenceRegistryName?: string;
+  licenceRegistryUrl?: string;
+  licenceScope?: string[];
+  licenceCheckedAt?: string;
+}
+
+/** The ONE rule for the public verified-licence fields (D49, D52): the registry found the number AND it is set. `prefix` reads joined columns (e.g. 'a_'). */
 export function verifiedLicenceFields(
   source: object,
   prefix = '',
-): { licenceVerified: true; licenceRegistryName?: string } | { licenceUnverified: true } | Record<string, never> {
+  env?: Pick<Env, 'RRKP_BASE_URL'>
+): VerifiedLicencePublicFields {
   const row = source as Record<string, unknown>;
   if (!row[`${prefix}licence_number`]) return {};
+  const checkedAt = row[`${prefix}licence_checked_at`];
+  const checkedField = typeof checkedAt === 'string' && checkedAt ? { licenceCheckedAt: checkedAt } : {};
   // D52: a definitively failed check is flagged (never shown as verified); unchecked and 'unavailable' carry neither flag.
-  if (!row[`${prefix}licence_verified`]) return UNVERIFIED_RESULTS.has(String(row[`${prefix}licence_check_result`])) ? { licenceUnverified: true as const } : {};
+  if (!row[`${prefix}licence_verified`]) {
+    const rawResult = String(row[`${prefix}licence_check_result`] ?? '');
+    return UNVERIFIED_RESULTS.has(rawResult as LicenceFailureReason)
+      ? { licenceUnverified: true as const, licenceCheckReason: rawResult as LicenceFailureReason, ...checkedField }
+      : {};
+  }
   const name = row[`${prefix}licence_registry_name`];
-  return { licenceVerified: true as const, ...(typeof name === 'string' && name ? { licenceRegistryName: name } : {}) };
+  const registryId = row[`${prefix}licence_registry_id`];
+  const scopeRaw = row[`${prefix}licence_scope`];
+  const scope = typeof scopeRaw === 'string' ? safeJsonParse<string[]>(scopeRaw, []) : [];
+  return {
+    licenceVerified: true as const,
+    ...(typeof name === 'string' && name ? { licenceRegistryName: name } : {}),
+    ...(typeof registryId === 'string' && registryId ? { licenceRegistryUrl: `${rrkpBase(env)}/rejstrik/${registryId}` } : {}),
+    ...(scope.length > 0 ? { licenceScope: scope } : {}),
+    ...checkedField,
+  };
 }
 
 export function mapPublicPerson(row: ProfileRow, env?: Pick<Env, 'RRKP_BASE_URL'>): PublicPerson {
-  const flags = verifiedLicenceFields(row);
-  const verified = 'licenceVerified' in flags;
+  const flags = verifiedLicenceFields(row, '', env);
   return {
     id: row.id,
     name: row.name,
@@ -370,16 +406,12 @@ export function mapPublicPerson(row: ProfileRow, env?: Pick<Env, 'RRKP_BASE_URL'
     crafts: safeJsonParse<string[]>(row.crafts, []),
     experienceText: row.experience_text ?? '',
     ...(row.licence_number ? { licenceNumber: row.licence_number } : {}),
-    ...(verified
+    ...(flags.licenceVerified
       ? {
-          licenceVerified: true as const,
+          ...flags,
           licenceScope: safeJsonParse<string[]>(row.licence_scope ?? null, []),
-          ...(row.licence_registry_id ? { licenceRegistryUrl: `${rrkpBase(env)}/rejstrik/${row.licence_registry_id}` } : {}),
-          ...(row.licence_registry_name ? { licenceRegistryName: row.licence_registry_name } : {}),
         }
-      : 'licenceUnverified' in flags
-        ? { licenceUnverified: true as const }
-        : {}),
+      : flags),
   };
 }
 
@@ -570,7 +602,10 @@ export interface JobRow {
   a_group: string;
   a_licence_number: string | null;
   a_licence_verified: number | null;
+  a_licence_registry_id?: string | null;
   a_licence_registry_name: string | null;
+  a_licence_scope?: string | null;
+  a_licence_checked_at?: string | null;
   a_licence_check_result: string | null;
   a_email: string;
   a_phone: string | null;
@@ -591,7 +626,10 @@ export const JOB_SELECT = `
          j.reward_type, j.reward_amount, j.reward_currency, j.reward_scope, j.reward_piecework,
          j.status, j.visibility, j.direct_to, dt.name AS direct_to_name, j.created_at, j.expires_at,
          a.name AS a_name, a.directory_group AS a_group,
-         a.licence_number AS a_licence_number, a.licence_verified AS a_licence_verified, a.licence_registry_name AS a_licence_registry_name, a.licence_check_result AS a_licence_check_result,
+         a.licence_number AS a_licence_number, a.licence_verified AS a_licence_verified,
+         a.licence_registry_id AS a_licence_registry_id, a.licence_registry_name AS a_licence_registry_name,
+         a.licence_scope AS a_licence_scope, a.licence_checked_at AS a_licence_checked_at,
+         a.licence_check_result AS a_licence_check_result,
          a.email AS a_email, a.phone AS a_phone, a.portfolio_url AS a_portfolio_url, a.instagram AS a_instagram,
          a.whatsapp AS a_whatsapp, a.facebook AS a_facebook,
          (SELECT COUNT(*) FROM engagements e WHERE e.job_id = j.id AND e.status IN ('pending', 'accepted')) AS interested_count,
@@ -635,7 +673,7 @@ export function jobRowPhotos(row: Pick<JobRow, 'photos_json'>): { id: string; ur
     .map(({ id, url, caption }) => ({ id, url, ...(typeof caption === 'string' && caption.trim() ? { caption } : {}) }));
 }
 
-export function mapJobRow(row: JobRow, viewer?: JobViewer): PublicJob {
+export function mapJobRow(row: JobRow, viewer?: JobViewer, env?: Pick<Env, 'RRKP_BASE_URL'>): PublicJob {
   const photos = jobRowPhotos(row);
   const imageUrl = photos[0]?.url ?? row.image_url;
   return {
@@ -672,11 +710,11 @@ export function mapJobRow(row: JobRow, viewer?: JobViewer): PublicJob {
       id: row.author_id,
       name: row.a_name,
       group: mapGroup(row.a_group),
-      // D51: only the registry-verified flag and holder name (public since D49); never the number.
+      // D51: only the registry-verified flag, public registry metadata and holder name (logged-in only); never the number.
       ...(() => {
-        const { licenceRegistryName, ...flag } = verifiedLicenceFields(row, 'a_') as { licenceRegistryName?: string };
-        // The holder name only for a logged-in viewer, like the contacts below; anonymous callers get the flag only.
-        return viewer && licenceRegistryName ? { ...flag, licenceRegistryName } : flag;
+        const { licenceRegistryName, ...rest } = verifiedLicenceFields(row, 'a_', env);
+        // The holder name only for a logged-in viewer, like the contacts below; anonymous callers get the flag + public registry info only.
+        return viewer && licenceRegistryName ? { ...rest, licenceRegistryName } : rest;
       })(),
     },
     interestedCount: Number(row.interested_count ?? 0),

@@ -36,7 +36,7 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
         .prepare(`${JOB_SELECT} WHERE j.author_id = ? AND j.status IN ('active', 'archived') AND j.visibility IN ('public', 'direct') ORDER BY (j.status = 'active') DESC, j.created_at DESC LIMIT 100`)
         .bind(auth.userId)
         .all<JobRow>();
-      return jsonResponse({ jobs: own.results.map((r) => mapJobRow(r, { userId: auth.userId })) });
+      return jsonResponse({ jobs: own.results.map((r) => mapJobRow(r, { userId: auth.userId }, env)) });
     }
 
     const rows = await db
@@ -44,7 +44,7 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
       .all<JobRow>();
 
     const userId = await getAuthenticatedUserId(request, db);
-    if (!userId) return jsonResponse({ jobs: rows.results.map((r) => mapJobRow(r)) });
+    if (!userId) return jsonResponse({ jobs: rows.results.map((r) => mapJobRow(r, undefined, env)) });
 
     const today = todayUtc();
     const busy = await loadBusySlots(db, userId, today);
@@ -105,7 +105,7 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
           : {}),
         ...(r.job_type === 'craftsman_available' ? { invites: invitesByWorker.get(r.author_id) ?? [] } : {}),
       };
-      return mapJobRow(r, viewer);
+      return mapJobRow(r, viewer, env);
     });
     return jsonResponse({ jobs });
   } catch (err) {

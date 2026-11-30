@@ -601,7 +601,7 @@ export default function Home() {
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {dirEntries.map((entry) => (
-                      <DirectoryCard key={entry.id} entry={entry} onLogin={() => setIsLoginOpen(true)} />
+                      <DirectoryCard key={entry.id} entry={entry} isLoggedIn={Boolean(user)} onLogin={() => setIsLoginOpen(true)} />
                     ))}
                   </div>
                 </>
@@ -653,6 +653,7 @@ export default function Home() {
                       onChanged={() => void loadJobs()}
                       onEdit={setEditingJob}
                       onLogin={() => setIsLoginOpen(true)}
+                      isLoggedIn={Boolean(user)}
                       viewerName={user ? user.name || user.email : ''}
                       isAdmin={user?.isAdmin === true}
                       onDeleteJob={handleDeleteJob}
@@ -749,7 +750,7 @@ export default function Home() {
 
       {respondingJob && (
         <RespondModal
-          job={respondingJob}
+          job={jobs.find((j) => j.id === respondingJob.id) ?? respondingJob}
           onClose={() => setRespondingJob(null)}
           onSubmitted={() => void loadJobs()}
           onNeedProfile={openProfileWithHint}
@@ -758,7 +759,7 @@ export default function Home() {
 
       {invitingOffer && (
         <InviteModal
-          offer={invitingOffer}
+          offer={jobs.find((j) => j.id === invitingOffer.id) ?? invitingOffer}
           onClose={() => setInvitingOffer(null)}
           onSent={() => void loadJobs()}
           onNeedProfile={openProfileWithHint}
