@@ -1,11 +1,12 @@
+import type { FeatureFlags } from '@/types/api';
+import { BASE_FEATURE_FLAGS } from './featureFlags';
+
 /**
- * Feature flags for retired or optional UI elements.
- * Defaults stay off for UI hidden by user decision; opt in via NEXT_PUBLIC_* env vars at build time.
+ * Initial/offline default feature flags before GET /api/features responds.
+ * Once GET /api/features loads, the server values (D1 site_settings.feature_flags,
+ * defaulting to false) are authoritative.
  */
-export const FEATURES = {
-  /**
-   * "V tomto termínu máš X obsazeno" banner on JobCard and NotificationsPanel.
-   * Hidden by default after D55 removed "Kdy nemůžu" from the profile settings.
-   */
+export const FEATURES: FeatureFlags = {
+  ...BASE_FEATURE_FLAGS,
   busyDaysWarning: process.env.NEXT_PUBLIC_SHOW_BUSY_DAYS === '1',
-} as const;
+};

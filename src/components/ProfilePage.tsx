@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { OwnProfile } from '@/types/api';
+import { FeatureFlags, OwnProfile } from '@/types/api';
 import { api, ApiError } from '@/lib/api';
 import { CRAFT_CATEGORIES } from '@/lib/crafts';
 import { PROFILE_REGIONS } from '@/lib/regions';
@@ -21,7 +21,7 @@ import {
   BackToBoardButton,
 } from './ui';
 import { stripTitles } from '@/lib/names';
-import { BadgeCheck, Bell, Briefcase } from 'lucide-react';
+import { BadgeCheck, Bell, Briefcase, SlidersHorizontal } from 'lucide-react';
 
 interface ProfilePageProps {
   user: OwnProfile;
@@ -34,21 +34,38 @@ interface ProfilePageProps {
   /** Počet nepřečtených upozornění. */
   unreadCount: number;
   onOpenNotifications: () => void;
+  /** D62: runtime feature switche (ovládací karta jen pro správce). */
+  features: FeatureFlags;
+  onFeaturesChange: (next: FeatureFlags) => void;
 }
 
-const Toggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void; label: string }> = ({
-  checked,
-  onChange,
-  label,
-}) => (
-  <label className="flex items-center gap-3 text-sm font-bold text-[#111111] dark:text-stone-100 cursor-pointer">
+const Toggle: React.FC<{
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  description?: string;
+  disabled?: boolean;
+}> = ({ checked, onChange, label, description, disabled = false }) => (
+  <label
+    className={`flex items-start gap-3 text-sm font-bold text-[#111111] dark:text-stone-100 ${
+      disabled ? 'opacity-60 cursor-wait' : 'cursor-pointer'
+    }`}
+  >
     <input
       type="checkbox"
       checked={checked}
+      disabled={disabled}
       onChange={(e) => onChange(e.target.checked)}
-      className="w-5 h-5 shrink-0 accent-[#111111] dark:accent-[#FEF08A] cursor-pointer"
+      className="w-5 h-5 mt-0.5 shrink-0 accent-[#111111] dark:accent-[#FEF08A] cursor-pointer disabled:cursor-wait"
     />
-    <span>{label}</span>
+    <span className="min-w-0">
+      <span className="block">{label}</span>
+      {description && (
+        <span className="block text-xs font-medium text-stone-600 dark:text-stone-400 mt-0.5 leading-snug">
+          {description}
+        </span>
+      )}
+    </span>
   </label>
 );
 
@@ -61,6 +78,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   hint,
   unreadCount,
   onOpenNotifications,
+  features,
+  onFeaturesChange,
 }) => {
   const [firstName, setFirstName] = useState(user.firstName ?? '');
   const [lastName, setLastName] = useState(user.lastName ?? '');
@@ -102,6 +121,28 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [pwFieldErrors, setPwFieldErrors] = useState<Record<string, string>>({});
   const [licBusy, setLicBusy] = useState(false);
   const [licError, setLicError] = useState('');
+  const [ffBusy, setFfBusy] = useState(false);
+  const [ffError, setFfError] = useState('');
+  const [ffSaved, setFfSaved] = useState(false);
+
+  const toggleFeature = async (key: keyof FeatureFlags, value: boolean) => {
+    if (ffBusy) return;
+    setFfError('');
+    setFfSaved(false);
+    setFfBusy(true);
+    try {
+      const data = await api<{ ok: true; features: FeatureFlags }>('/api/features', {
+        method: 'PUT',
+        body: { features: { [key]: value } },
+      });
+      onFeaturesChange(data.features);
+      setFfSaved(true);
+    } catch (err) {
+      setFfError(err instanceof ApiError ? err.message : 'Nastavení funkcí se nepodařilo uložit.');
+    } finally {
+      setFfBusy(false);
+    }
+  };
 
   const recheckLicence = async () => {
     if (licBusy) return;
@@ -619,6 +660,40 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           {pwBusy ? 'Ukládám…' : user.hasPassword ? 'Změnit heslo' : 'Nastavit heslo'}
         </button>
       </form>
+
+      {user.isAdmin && (
+        <section className={`${cardCls} p-5 sm:p-6 space-y-3.5`}>
+          <h2 className="font-serif text-lg font-bold text-[#111111] dark:text-white flex items-center gap-2">
+            <SlidersHorizontal className="w-5 h-5 shrink-0" />
+            <span>Správce · Feature switche</span>
+          </h2>
+          <p className="text-xs font-bold text-stone-600 dark:text-stone-400">
+            Přepíná funkce pro celý web. Změna se uloží hned a projeví se všem.
+          </p>
+          <div className="space-y-3 pt-1">
+            <Toggle
+              checked={features.splitJobFilters}
+              disabled={ffBusy}
+              onChange={(v) => void toggleFeature('splitJobFilters', v)}
+              label="Rozdělené filtrování zakázek (Obory a Kraje zvlášť)"
+              description="Na nástěnce zobrazí samostatný výběr oborů a krajů, ukládání výchozí preference filtru a skryje tlačítko „Moje inzeráty“ (jsou v sekci Moje zakázky)."
+            />
+            <Toggle
+              checked={features.busyDaysWarning}
+              disabled={ffBusy}
+              onChange={(v) => void toggleFeature('busyDaysWarning', v)}
+              label="Upozornění na obsazené dny"
+              description="Zobrazí pruh „V tomto termínu máš obsazeno“ na kartě zakázky a v upozorněních."
+            />
+          </div>
+          {ffError && <ErrorBox message={ffError} />}
+          {ffSaved && (
+            <div role="status" className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
+              Uloženo.
+            </div>
+          )}
+        </section>
+      )}
     </main>
   );
 };

@@ -67,6 +67,8 @@ interface JobCardProps {
   onDeleteJob?: (job: PublicJob, reason: string) => Promise<void>;
   /** D44: otevře detail inzerátu hned po zobrazení karty (odkaz `?job=<id>`). */
   autoOpenDetail?: boolean;
+  /** D58/D62: runtime feature switch pro pruh obsazených dnů. */
+  showBusyDays?: boolean;
 }
 
 const tileShadowBorder = 'border-2 border-[#111111] shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000]';
@@ -107,6 +109,7 @@ export const JobCard: React.FC<JobCardProps> = ({
   isAdmin = false,
   onDeleteJob,
   autoOpenDetail = false,
+  showBusyDays = FEATURES.busyDaysWarning,
 }) => {
   const [busy, setBusy] = useState(false);
   const [detail, setDetail] = useState<{ index: number } | null>(autoOpenDetail ? { index: 0 } : null);
@@ -426,7 +429,7 @@ export const JobCard: React.FC<JobCardProps> = ({
           </span>
         </div>
 
-        {FEATURES.busyDaysWarning && !isOffer && !job.isMine && job.myBusyDays !== undefined && job.myBusyDays > 0 && (
+        {showBusyDays && !isOffer && !job.isMine && job.myBusyDays !== undefined && job.myBusyDays > 0 && (
           <div className={`${cardInfoBox} bg-[#FEF08A]/50 dark:bg-[#FEF08A]/15 border-[#111111] dark:border-[#FEF08A]/50 mb-2.5`}>
             <CalendarOff className="w-4 h-4 text-[#111111] dark:text-[#FEF08A] shrink-0 mt-0.5" />
             <div className="min-w-0 flex-1 leading-snug">

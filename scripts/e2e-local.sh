@@ -880,6 +880,24 @@ eq "interested worker got job_closed for it" "$(echo "$BODY" | jq -r "[.items[] 
 eq "job_closed after admin delete still shows the title and dates" "$(echo "$BODY" | jq -r "[.items[] | select(.jobId == \"$JDEL\" and .type == \"job_closed\") | .jobTitle] | first")" "Zakazka ke smazani"
 eq "row stays in D1 (soft delete)" "$(d1 --command "SELECT visibility || '/' || status AS v FROM jobs WHERE id = '$JDEL'" | grep -o 'deleted/archived' | head -1)" "deleted/archived"
 
+echo "== runtime admin feature flags (D62)"
+api - GET /api/features
+eq "anon GET /api/features -> 200 with defaults off" "$CODE/$(echo "$BODY" | jq -r '.features.splitJobFilters')/$(echo "$BODY" | jq -r '.features.busyDaysWarning')" "200/false/false"
+api - PUT /api/features '{"features":{"splitJobFilters":true}}'
+eq "anon PUT /api/features -> 401" "$CODE" 401
+api w1 PUT /api/features '{"features":{"splitJobFilters":true}}'
+eq "non-admin PUT /api/features -> 403" "$CODE" 403
+api admin PUT /api/features '{"features":{"unknownFlag":true}}'
+eq "admin PUT unknown feature key -> 400" "$CODE" 400
+api admin PUT /api/features '{"features":{"splitJobFilters":"yes"}}'
+eq "admin PUT non-boolean feature value -> 400" "$CODE" 400
+api admin PUT /api/features '{"features":{"splitJobFilters":true}}'
+eq "admin PUT enables splitJobFilters -> 200" "$CODE/$(echo "$BODY" | jq -r '.features.splitJobFilters')/$(echo "$BODY" | jq -r '.features.busyDaysWarning')" "200/true/false"
+api - GET /api/features
+eq "public GET /api/features reflects persisted flag" "$CODE/$(echo "$BODY" | jq -r '.features.splitJobFilters')" "200/true"
+api admin PUT /api/features '{"features":{"splitJobFilters":false}}'
+eq "admin PUT restores splitJobFilters false -> 200" "$CODE/$(echo "$BODY" | jq -r '.features.splitJobFilters')" "200/false"
+
 echo "== removed routes"
 for p in "GET /api/settings" "GET /api/admin/verify" "POST /api/admin/verify" "POST /api/jobs/manage" "GET /api/jobs/manage" "POST /api/licenses/verify" "GET /api/photos/x" "GET /api/licence/request" "GET /api/admin/licence-requests"; do
   set -- $p; api - $1 $2 '{}'

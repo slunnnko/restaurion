@@ -16,6 +16,8 @@ interface NotificationsPanelProps {
   onOpenJob: (jobId: string) => void;
   /** D40: upozornění na poptávky (přímé inzeráty nejsou na nástěnce) otevře profil. */
   onOpenProfile: () => void;
+  /** D58/D62: runtime feature switch pro řádek obsazených dnů. */
+  showBusyDays?: boolean;
 }
 
 const INVITE_TYPES: NotificationItem['type'][] = ['invited', 'invite_accepted', 'invite_declined', 'invite_cancelled'];
@@ -56,7 +58,13 @@ export function notificationText(n: NotificationItem): string {
   }
 }
 
-export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ onClose, onUnreadChange, onOpenJob, onOpenProfile }) => {
+export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
+  onClose,
+  onUnreadChange,
+  onOpenJob,
+  onOpenProfile,
+  showBusyDays = FEATURES.busyDaysWarning,
+}) => {
   const [items, setItems] = useState<NotificationItem[] | null>(null);
   const [error, setError] = useState('');
 
@@ -117,7 +125,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ onClose,
                 } ${n.type !== 'job_removed' && (n.jobId || INVITE_TYPES.includes(n.type)) ? 'hover:bg-[#FEF08A] dark:hover:bg-[#323644] cursor-pointer' : 'cursor-default'}`}
               >
                 <div className="break-words">{notificationText(n)}</div>
-                {FEATURES.busyDaysWarning && n.type === 'job_match' && n.busyDays !== undefined && n.busyDays > 0 && (
+                {showBusyDays && n.type === 'job_match' && n.busyDays !== undefined && n.busyDays > 0 && (
                   <div className="mt-1 text-[11px] text-stone-700 dark:text-stone-300">
                     V tomto termínu máš {pluralDays(n.busyDays)} obsazeno
                   </div>

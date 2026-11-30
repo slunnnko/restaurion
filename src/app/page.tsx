@@ -19,9 +19,21 @@ import { LegalNoticeModal } from '@/components/LegalNoticeModal';
 import { BackToBoardButton, ErrorBox } from '@/components/ui';
 import { HammerLogo } from '@/components/HammerLogo';
 import { FilterState } from '@/types';
-import { OwnProfile, PublicJob, NotificationItem, DirectoryEntry, ThemePreference } from '@/types/api';
+import { OwnProfile, PublicJob, NotificationItem, DirectoryEntry, ThemePreference, FeatureFlags } from '@/types/api';
 import { applyTheme, THEME_PREF_KEY } from '@/lib/theme';
 import { api, ApiError } from '@/lib/api';
+import { FEATURES } from '@/lib/features';
+import {
+  clearDefaultFilterPref,
+  EMPTY_FILTER_PREF,
+  isEmptyFilterPref,
+  loadDefaultFilterPref,
+  prefToTokens,
+  profileToFilterPref,
+  saveDefaultFilterPref,
+  StoredJobFilterPref,
+  tokensToPref,
+} from '@/lib/defaultFilters';
 import { initials, plural } from '@/lib/format';
 import { jobMatchesText, jobMatchesTokens } from '@/lib/jobSearch';
 import { Briefcase, CheckCircle2, Plus, ChevronDown, UserCheck, BookUser } from 'lucide-react';
@@ -57,6 +69,10 @@ export default function Home() {
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
   const [filters, setFilters] = useState<FilterState>(initialFilters);
+  const [features, setFeatures] = useState<FeatureFlags>(FEATURES);
+  const [savedDefaultFilter, setSavedDefaultFilter] = useState<StoredJobFilterPref>(EMPTY_FILTER_PREF);
+  const userEditedFilters = useRef(false);
+  const defaultFilterApplied = useRef(false);
   const [unread, setUnread] = useState(0);
   const [profileHint, setProfileHint] = useState('');
   const [highlightId, setHighlightId] = useState<string | null>(null);
@@ -165,21 +181,91 @@ export default function Home() {
     }
   }, []);
 
+  const syncSplitModeFilters = useCallback((splitEnabled: boolean) => {
+    if (!splitEnabled) {
+      defaultFilterApplied.current = false;
+      return;
+    }
+    const pref = loadDefaultFilterPref();
+    setSavedDefaultFilter(pref);
+    const shouldApplyDefault =
+      !defaultFilterApplied.current && !userEditedFilters.current && !deepLinkPending.current && !isEmptyFilterPref(pref);
+    if (shouldApplyDefault) {
+      defaultFilterApplied.current = true;
+      setFilters({ searchQuery: '', tokens: prefToTokens(pref), mineOnly: false });
+      return;
+    }
+    // Always clear split-incompatible legacy filters (mineOnly / city / poster tokens) when split mode is active.
+    setFilters((prev) => {
+      const cleanTokens = prev.tokens.filter((t) => t.kind === 'craft' || t.kind === 'region');
+      if (!prev.mineOnly && cleanTokens.length === prev.tokens.length) return prev;
+      return { ...prev, tokens: cleanTokens, mineOnly: false };
+    });
+  }, []);
+
   const loadAll = useCallback(async () => {
     setJobsLoading(true);
+    const [meResult, ffResult] = await Promise.allSettled([
+      api<{ user: OwnProfile | null }>('/api/auth/me'),
+      api<{ features: FeatureFlags }>('/api/features'),
+    ]);
     let me: OwnProfile | null = null;
-    try {
-      const data = await api<{ user: OwnProfile | null }>('/api/auth/me');
-      me = data.user;
+    if (meResult.status === 'fulfilled') {
+      me = meResult.value.user;
       meFailed.current = false;
-    } catch {
+    } else {
       meFailed.current = true;
       // nepřihlášený / API nedostupné – chyba se ukáže u zakázek
+    }
+    if (ffResult.status === 'fulfilled' && ffResult.value?.features) {
+      const nextFeatures = ffResult.value.features;
+      setFeatures(nextFeatures);
+      syncSplitModeFilters(nextFeatures.splitJobFilters);
     }
     setUser(me);
     setAuthLoaded(true);
     await loadJobs();
-  }, [loadJobs]);
+  }, [loadJobs, syncSplitModeFilters]);
+
+  const handleFeaturesChange = useCallback(
+    (next: FeatureFlags) => {
+      setFeatures(next);
+      syncSplitModeFilters(next.splitJobFilters);
+    },
+    [syncSplitModeFilters]
+  );
+
+  const profileDefaultFilter = useMemo(() => profileToFilterPref(user), [user]);
+
+  const handleFiltersChange = useCallback((next: FilterState) => {
+    userEditedFilters.current = true;
+    setFilters(next);
+  }, []);
+
+  const handleResetFilters = useCallback(() => {
+    userEditedFilters.current = true;
+    setFilters(initialFilters);
+  }, []);
+
+  const handleSaveDefaultFilter = useCallback(() => {
+    const saved = saveDefaultFilterPref(tokensToPref(filters.tokens));
+    setSavedDefaultFilter(saved);
+  }, [filters.tokens]);
+
+  const handleApplyDefaultFilter = useCallback(() => {
+    userEditedFilters.current = true;
+    setFilters((prev) => ({ ...prev, tokens: prefToTokens(savedDefaultFilter), mineOnly: false }));
+  }, [savedDefaultFilter]);
+
+  const handleClearDefaultFilter = useCallback(() => {
+    clearDefaultFilterPref();
+    setSavedDefaultFilter(EMPTY_FILTER_PREF);
+  }, []);
+
+  const handleApplyProfileFilter = useCallback(() => {
+    userEditedFilters.current = true;
+    setFilters((prev) => ({ ...prev, tokens: prefToTokens(profileDefaultFilter), mineOnly: false }));
+  }, [profileDefaultFilter]);
 
   // Při načtení: session z cookie + zakázky.
   useEffect(() => {
@@ -399,6 +485,7 @@ export default function Home() {
     }
     setNotice('');
     setTab(job.jobType === 'craftsman_available' ? 'offers' : 'jobs');
+    userEditedFilters.current = true;
     setFilters(initialFilters);
     setHighlightId(jobId);
     setTimeout(() => {
@@ -415,6 +502,7 @@ export default function Home() {
     if (!job) return;
     setView('board');
     setTab(job.jobType === 'craftsman_available' ? 'offers' : 'jobs');
+    userEditedFilters.current = true;
     setFilters(initialFilters);
     setDeepLinkId(id);
     setTimeout(() => setDeepLinkId((cur) => (cur === id ? null : cur)), 1000);
@@ -480,6 +568,8 @@ export default function Home() {
           hint={profileHint}
           unreadCount={unread}
           onOpenNotifications={openNotifications}
+          features={features}
+          onFeaturesChange={handleFeaturesChange}
         />
       ) : view === 'my-jobs' && user ? (
         <MyJobsPage
@@ -602,9 +692,16 @@ export default function Home() {
               <JobFilters
                 filters={filters}
                 jobs={tabJobs}
-                onChange={setFilters}
-                onReset={() => setFilters(initialFilters)}
+                onChange={handleFiltersChange}
+                onReset={handleResetFilters}
                 activeCount={activeFiltersCount}
+                splitMode={features.splitJobFilters}
+                savedDefault={savedDefaultFilter}
+                onSaveDefault={handleSaveDefaultFilter}
+                onApplyDefault={handleApplyDefaultFilter}
+                onClearDefault={handleClearDefaultFilter}
+                profileDefault={profileDefaultFilter}
+                onApplyProfile={handleApplyProfileFilter}
               />
             )}
 
@@ -693,6 +790,7 @@ export default function Home() {
                       isAdmin={user?.isAdmin === true}
                       onDeleteJob={handleDeleteJob}
                       autoOpenDetail={deepLinkId === job.id}
+                      showBusyDays={features.busyDaysWarning}
                     />
                   ))}
                 </div>
@@ -721,7 +819,7 @@ export default function Home() {
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   {tabJobs.length > 0 && activeFiltersCount > 0 && (
                     <button
-                      onClick={() => setFilters(initialFilters)}
+                      onClick={handleResetFilters}
                       className="px-4 py-2 rounded-xl text-xs font-extrabold text-[#111111] dark:text-white bg-white dark:bg-[#252834] border-2 border-[#111111] dark:border-stone-300 shadow-[3px_3px_0px_#111111] transition-all cursor-pointer"
                     >
                       Resetovat filtry
@@ -825,6 +923,7 @@ export default function Home() {
             setView('my-jobs');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
+          showBusyDays={features.busyDaysWarning}
         />
       )}
 
