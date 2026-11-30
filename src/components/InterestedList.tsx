@@ -16,9 +16,9 @@ interface InterestedListProps {
 }
 
 const chipBase =
-  'inline-flex items-center gap-2 min-h-10 pl-1.5 pr-3 py-1 rounded-xl border-2 border-[#111111] dark:border-stone-500 bg-[#FFFDF7] dark:bg-[#262933] shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] text-xs font-extrabold text-[#111111] dark:text-white';
+  'w-full flex items-center justify-between gap-2 min-h-11 px-3 py-2 rounded-xl border-2 border-[#111111] dark:border-stone-500 bg-[#FFFDF7] dark:bg-[#262933] shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] text-xs font-extrabold text-[#111111] dark:text-white';
 
-/** Čip osoby (iniciály, jméno, volitelně stavový štítek); s `onClick` je to tlačítko, jinak jen popisek. */
+/** Řádek osoby v seznamu zájemců (plná šířka stejně jako box Odměna). */
 export const PersonChip: React.FC<{
   name: string;
   /** Stavový štítek (`engagementBadge`: „Kontakt navázán“, „Čeká na potvrzení“, „Nepotvrzeno“, …). */
@@ -31,18 +31,22 @@ export const PersonChip: React.FC<{
   const cls = `${chipBase} ${muted ? 'opacity-60' : ''}`;
   const content = (
     <>
-      <span className="w-7 h-7 rounded-full border-2 border-[#111111] bg-[#FEF08A] text-[#111111] text-[10px] font-bold flex items-center justify-center shrink-0">
-        {initials(name)}
-      </span>
-      <span className="truncate max-w-[11rem]">{name}</span>
-      {badge && (
-        <span
-          className={`px-2 py-0.5 rounded-full border-2 border-[#111111] dark:border-stone-400 text-[10px] font-extrabold ${badge.cls}`}
-        >
-          {badge.label}
+      <span className="flex items-center gap-2 min-w-0">
+        <span className="w-7 h-7 rounded-lg border-2 border-[#111111] bg-[#FEF08A] text-[#111111] text-[10px] font-extrabold flex items-center justify-center shrink-0">
+          {initials(name)}
         </span>
-      )}
-      {note && <span className="text-[10px] font-bold text-stone-600 dark:text-stone-400">{note}</span>}
+        <span className="truncate">{name}</span>
+      </span>
+      <span className="flex items-center gap-1.5 shrink-0">
+        {note && <span className="text-[10px] font-bold text-stone-600 dark:text-stone-400">{note}</span>}
+        {badge && (
+          <span
+            className={`px-2 py-0.5 rounded-full border-2 border-[#111111] dark:border-stone-400 text-[10px] font-extrabold whitespace-nowrap ${badge.cls}`}
+          >
+            {badge.label}
+          </span>
+        )}
+      </span>
     </>
   );
   return onClick ? (
@@ -50,7 +54,7 @@ export const PersonChip: React.FC<{
       type="button"
       onClick={onClick}
       aria-label={`${name} – zobrazit detail`}
-      className={`${cls} hover:bg-[#FEF08A] dark:hover:bg-[#323644] cursor-pointer transition-colors`}
+      className={`${cls} hover:bg-[#FEF08A] dark:hover:bg-[#323644] cursor-pointer transition-colors text-left`}
     >
       {content}
     </button>
@@ -111,7 +115,7 @@ export const InterestedList: React.FC<InterestedListProps> = ({ job, onChanged, 
       ) : items.length === 0 ? (
         <p className={mutedCls}>Zatím žádný zájemce.</p>
       ) : (
-        <ul className="flex flex-wrap gap-2">
+        <ul className="space-y-2">
           {items.map((x) => {
             const ended = x.status === 'declined' || x.status === 'withdrawn';
             return (

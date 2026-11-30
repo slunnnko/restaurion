@@ -56,7 +56,15 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
     ...(r.engagement_id ? { engagementId: r.engagement_id } : {}),
     ...(r.type === 'invited' && r.poster_name ? { posterName: r.poster_name } : {}),
     ...((r.type === 'contacted' || r.type === 'no_deal' || r.type === 'reopened') && r.actor_name ? { actorName: r.actor_name } : {}),
-    ...((r.type === 'withdrawn' || r.type === 'job_removed') && r.reason ? { reason: r.reason } : {}),
+    ...((r.type === 'withdrawn' ||
+      r.type === 'job_removed' ||
+      r.type === 'job_closed' ||
+      r.type === 'declined' ||
+      r.type === 'invite_cancelled' ||
+      r.type === 'invite_declined') &&
+    r.reason
+      ? { reason: r.reason }
+      : {}),
     ...(r.type === 'job_match' && r.date_from && r.date_to
       ? { busyDays: countBusyDays({ dateFrom: r.date_from, dateTo: r.date_to }, busy.blocks, busy.engagements, r.job_id ?? undefined) }
       : {}),

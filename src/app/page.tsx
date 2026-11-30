@@ -14,6 +14,7 @@ import { InviteModal } from '@/components/InviteModal';
 import { LoginModal } from '@/components/LoginModal';
 import { NotificationsPanel } from '@/components/NotificationsPanel';
 import { ProfilePage } from '@/components/ProfilePage';
+import { MyJobsPage } from '@/components/MyJobsPage';
 import { LegalNoticeModal } from '@/components/LegalNoticeModal';
 import { BackToBoardButton, ErrorBox } from '@/components/ui';
 import { HammerLogo } from '@/components/HammerLogo';
@@ -39,7 +40,7 @@ type Tab = 'jobs' | 'offers' | 'directory';
 const PROFILE_HINT = 'Doplň jméno a obory, ať ti chodí zakázky.';
 
 export default function Home() {
-  const [view, setView] = useState<'board' | 'profile'>('board');
+  const [view, setView] = useState<'board' | 'profile' | 'my-jobs'>('board');
   const [tab, setTab] = useState<Tab>('jobs');
   const [dirFilters, setDirFilters] = useState<DirectoryFilterState>(initialDirectoryFilters);
   const [dirEntries, setDirEntries] = useState<DirectoryEntry[]>([]);
@@ -339,13 +340,17 @@ export default function Home() {
     }
   };
 
-  const handleCloseJob = async (job: PublicJob) => {
+  const handleCloseJob = async (job: PublicJob, reason?: string) => {
     setActionError('');
     try {
-      await api(`/api/jobs/${encodeURIComponent(job.id)}`, { method: 'PATCH', body: { status: 'closed' } });
+      await api(`/api/jobs/${encodeURIComponent(job.id)}`, {
+        method: 'PATCH',
+        body: reason ? { status: 'closed', reason } : { status: 'closed' },
+      });
       await loadJobs();
     } catch (err) {
-      handleApiError(err, 'Inzerát se nepodařilo ukončit.');
+      if (err instanceof ApiError && err.status === 401) handleApiError(err, '');
+      throw err;
     }
   };
 
@@ -439,9 +444,23 @@ export default function Home() {
       <Header
         user={user}
         unreadCount={unread}
+        onHome={() => {
+          setProfileHint('');
+          setView('board');
+          setTab('jobs');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
         onOpenDirectory={toggleDirectory}
         directoryActive={view === 'board' && tab === 'directory'}
         onOpenProfile={() => setView((v) => (v === 'profile' ? 'board' : 'profile'))}
+        profileActive={view === 'profile'}
+        onOpenMyJobs={() => {
+          setProfileHint('');
+          setView('my-jobs');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        myJobsActive={view === 'my-jobs'}
+        onOpenNotifications={openNotifications}
         onLogin={() => setIsLoginOpen(true)}
         isDark={isDark}
         onToggleTheme={() => void toggleTheme()}
@@ -452,11 +471,27 @@ export default function Home() {
           user={user}
           onUserChange={setUser}
           onBack={goBoard}
+          onOpenMyJobs={() => {
+            setProfileHint('');
+            setView('my-jobs');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
           onLogout={handleLogout}
           hint={profileHint}
-          onListingsChanged={() => void loadJobs()}
           unreadCount={unread}
           onOpenNotifications={openNotifications}
+        />
+      ) : view === 'my-jobs' && user ? (
+        <MyJobsPage
+          user={user}
+          onUserChange={setUser}
+          onBack={goBoard}
+          onOpenProfile={() => {
+            setProfileHint('');
+            setView('profile');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onListingsChanged={() => void loadJobs()}
         />
       ) : (
         <>
@@ -719,7 +754,7 @@ export default function Home() {
       </footer>
 
       <MobileBottomNav
-        active={view === 'profile' ? 'profile' : tab === 'directory' ? 'none' : 'board'}
+        active={view === 'profile' || view === 'my-jobs' ? 'profile' : tab === 'directory' ? 'none' : 'board'}
         isLoggedIn={Boolean(user)}
         unreadCount={unread}
         avatarText={user ? initials(user.name || user.email) : ''}
@@ -787,7 +822,7 @@ export default function Home() {
           onOpenProfile={() => {
             setIsNotifOpen(false);
             setProfileHint('');
-            setView('profile');
+            setView('my-jobs');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
         />

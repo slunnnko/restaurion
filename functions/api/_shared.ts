@@ -746,14 +746,18 @@ export async function insertNotification(
  * Statements that notify every worker with a pending or accepted engagement that the job is closed.
  * Shared by closing (PATCH) and the admin delete; the caller puts them in the same db.batch as the update.
  */
-export async function jobClosedNotifications(db: D1Database, jobId: string): Promise<D1PreparedStatement[]> {
+export async function jobClosedNotifications(
+  db: D1Database,
+  jobId: string,
+  reason?: string | null
+): Promise<D1PreparedStatement[]> {
   const engagements = await db
     .prepare(`SELECT id, worker_id FROM engagements WHERE job_id = ? AND status IN ('pending', 'accepted')`)
     .bind(jobId)
     .all<{ id: string; worker_id: string }>();
   return engagements.results.map((e) =>
     db
-      .prepare(`INSERT INTO notifications (id, profile_id, type, job_id, engagement_id) VALUES (?, ?, 'job_closed', ?, ?)`)
-      .bind(`n-${crypto.randomUUID()}`, e.worker_id, jobId, e.id)
+      .prepare(`INSERT INTO notifications (id, profile_id, type, job_id, engagement_id, reason) VALUES (?, ?, 'job_closed', ?, ?, ?)`)
+      .bind(`n-${crypto.randomUUID()}`, e.worker_id, jobId, e.id, reason ?? null)
   );
 }

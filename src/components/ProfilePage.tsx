@@ -1,17 +1,16 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { OwnProfile, ThemePreference } from '@/types/api';
-import { applyTheme } from '@/lib/theme';
+import { OwnProfile } from '@/types/api';
 import { api, ApiError } from '@/lib/api';
 import { CRAFT_CATEGORIES } from '@/lib/crafts';
 import { PROFILE_REGIONS } from '@/lib/regions';
-import { formatRange, unreadLabel } from '@/lib/format';
+import { unreadLabel } from '@/lib/format';
+import { phoneDigits } from '@/lib/phone';
 import {
   ErrorBox,
   FieldError,
   Pill,
-  ContactBox,
   cardCls,
   inputCls,
   textareaCls,
@@ -21,21 +20,18 @@ import {
   dangerBtn,
   BackToBoardButton,
 } from './ui';
-import { MyListings } from './MyListings';
-import { InvitationsList } from './InvitationsList';
 import { stripTitles } from '@/lib/names';
-import { BadgeCheck, Bell } from 'lucide-react';
+import { BadgeCheck, Bell, Briefcase } from 'lucide-react';
 
 interface ProfilePageProps {
   user: OwnProfile;
   onUserChange: (user: OwnProfile) => void;
   onBack: () => void;
+  onOpenMyJobs: () => void;
   onLogout: () => Promise<void>;
   /** Krátká výzva nad formulářem (např. po přihlášení bez jména a oborů). */
   hint?: string;
-  /** Po změně vlastního inzerátu, aby si nástěnka obnovila data. */
-  onListingsChanged?: () => void;
-  /** Počet nepřečtených upozornění; upozornění jsou součástí profilu (bez samostatného tlačítka v hlavičce). */
+  /** Počet nepřečtených upozornění. */
   unreadCount: number;
   onOpenNotifications: () => void;
 }
@@ -60,9 +56,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   user,
   onUserChange,
   onBack,
+  onOpenMyJobs,
   onLogout,
   hint,
-  onListingsChanged,
   unreadCount,
   onOpenNotifications,
 }) => {
@@ -70,6 +66,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [lastName, setLastName] = useState(user.lastName ?? '');
   const [companyName, setCompanyName] = useState(user.companyName ?? '');
   const [phone, setPhone] = useState(user.phone ?? '');
+  const [waSame, setWaSame] = useState(
+    !!user.whatsapp &&
+      !user.whatsapp.startsWith('@') &&
+      !!user.phone &&
+      user.whatsapp.replace(/\D/g, '') === phoneDigits(user.phone)
+  );
   // D55: více krajů; „Celá ČR“ je samostatná volba (uloženo jako kraje oddělené „, “).
   const [regions, setRegions] = useState<string[]>(
     (user.region || 'Celá ČR')
@@ -83,6 +85,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [acceptingJobs, setAcceptingJobs] = useState(user.acceptingJobs);
   const [emailDigest, setEmailDigest] = useState(user.emailDigest);
   const [instagram, setInstagram] = useState(user.instagram ?? '');
+  const [whatsapp, setWhatsapp] = useState(user.whatsapp ?? '');
   const [directoryVisible, setDirectoryVisible] = useState(user.directoryVisible);
 
   const [saving, setSaving] = useState(false);
@@ -90,9 +93,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [saveError, setSaveError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  const [booked, setBooked] = useState(user.booked);
-  // D40: počet pozvánek; null = ještě se načítá (sekce se renderuje a načte sama, prázdná zmizí).
-  const [invitationCount, setInvitationCount] = useState<number | null>(null);
   const [loadError, setLoadError] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -102,26 +102,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [pwFieldErrors, setPwFieldErrors] = useState<Record<string, string>>({});
   const [licBusy, setLicBusy] = useState(false);
   const [licError, setLicError] = useState('');
-  const [themeError, setThemeError] = useState('');
-  const [themeBusy, setThemeBusy] = useState(false);
-  const chooseTheme = async (pref: ThemePreference) => {
-    if (themeBusy || pref === user.themePreference) return;
-    setThemeError('');
-    setThemeBusy(true);
-    applyTheme(pref);
-    try {
-      const data = await api<{ profile: OwnProfile }>('/api/profile', {
-        method: 'PUT',
-        body: { themePreference: pref },
-      });
-      onUserChange(data.profile);
-    } catch (err) {
-      applyTheme(user.themePreference);
-      setThemeError(err instanceof ApiError ? err.message : 'Vzhled se nepodařilo uložit.');
-    } finally {
-      setThemeBusy(false);
-    }
-  };
 
   const recheckLicence = async () => {
     if (licBusy) return;
@@ -169,7 +149,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     setLoadError('');
     try {
       const data = await api<{ profile: OwnProfile }>('/api/profile');
-      setBooked(data.profile.booked);
       onUserChange(data.profile);
     } catch (err) {
       setLoadError(err instanceof ApiError ? err.message : 'Profil se nepodařilo načíst.');
@@ -220,6 +199,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           acceptingJobs,
           emailDigest,
           instagram: instagram.trim(),
+          whatsapp: waSame && phone.trim() ? phone.trim() : whatsapp.trim(),
           directoryVisible,
         },
       });
@@ -242,8 +222,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   return (
     <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-7 flex-1 w-full relative z-10 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <BackToBoardButton onClick={onBack} />
+          <button type="button" onClick={onOpenMyJobs} className={secondaryBtn}>
+            <Briefcase className="w-4 h-4 shrink-0" />
+            <span>Moje zakázky</span>
+          </button>
         </div>
         <button type="button" onClick={() => void onLogout()} className={dangerBtn}>
           Odhlásit
@@ -261,13 +245,18 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       >
         <span className="flex items-center gap-3">
           <span
-            className={`w-9 h-9 rounded-xl border-2 border-[#111111] flex items-center justify-center shrink-0 ${
+            className={`relative w-9 h-9 rounded-xl border-2 border-[#111111] flex items-center justify-center shrink-0 ${
               unreadCount > 0 ? 'bg-[#FF5733] text-white' : 'bg-[#FEF08A] text-[#111111]'
             }`}
           >
             <Bell className="w-4 h-4" />
           </span>
           <span>{unreadCount > 0 ? `Máš ${unreadLabel(unreadCount)}` : 'Upozornění'}</span>
+          {unreadCount > 0 && (
+            <span className="min-w-6 h-6 px-2 rounded-full bg-[#FF5733] text-white border-2 border-[#111111] dark:border-white text-xs font-extrabold inline-flex items-center justify-center">
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+          )}
         </span>
         <span className="underline underline-offset-4 decoration-2 shrink-0">{unreadCount > 0 ? 'Zobrazit' : 'Otevřít'}</span>
       </button>
@@ -278,23 +267,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         </div>
       )}
 
-      <div className="p-4 rounded-2xl bg-[#FEF08A]/70 dark:bg-[#FEF08A]/15 border-2 border-[#111111] dark:border-[#FEF08A]/50 text-xs sm:text-sm font-extrabold text-[#111111] dark:text-[#FEF08A]">
-        Zakázky ti chodí vždy, kromě termínů, které máš obsazené nebo označené jako nedostupné.
-      </div>
-
       {loadError && <ErrorBox message={loadError} onRetry={() => void refresh()} />}
-
-      {invitationCount !== 0 && (
-        <section className={`${cardCls} p-5 sm:p-6`} id="poptavky-pro-me">
-          <h2 className={sectionTitle}>Poptávky pro mě</h2>
-          <InvitationsList onChanged={() => onListingsChanged?.()} onLoaded={setInvitationCount} />
-        </section>
-      )}
-
-      <section className={`${cardCls} p-5 sm:p-6`}>
-        <h2 className={sectionTitle}>Moje inzeráty</h2>
-        <MyListings onChanged={() => onListingsChanged?.()} />
-      </section>
 
       <form onSubmit={save} className={`${cardCls} p-5 sm:p-6 space-y-4`}>
         <h2 className={sectionTitle}>Můj profil</h2>
@@ -360,21 +333,41 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               className={`${inputCls} opacity-70 cursor-not-allowed`}
             />
           </div>
-          <div>
-            <label htmlFor="pf-phone" className={labelCls}>
-              Telefon
-            </label>
-            <input
-              id="pf-phone"
-              type="tel"
-              autoComplete="tel"
-              placeholder="+420 777 123 456"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className={inputCls}
-            />
-            <p className="mt-1 text-xs font-medium text-stone-600 dark:text-stone-400">Bez předvolby doplníme +420.</p>
-            <FieldError message={fieldErrors.phone} />
+          <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start">
+            <div>
+              <label htmlFor="pf-phone" className={labelCls}>
+                Telefon
+              </label>
+              <input
+                id="pf-phone"
+                type="tel"
+                autoComplete="tel"
+                placeholder="+420 777 123 456"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className={inputCls}
+              />
+              <p className="mt-1 text-xs font-medium text-stone-600 dark:text-stone-400">Bez předvolby doplníme +420.</p>
+              <FieldError message={fieldErrors.phone} />
+            </div>
+            <div className="sm:pt-7">
+              <label className="flex items-center gap-3 text-sm font-bold text-[#111111] dark:text-stone-100 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={waSame && phone.trim() !== ''}
+                  disabled={phone.trim() === ''}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setWaSame(checked);
+                    if (!checked && whatsapp && !whatsapp.startsWith('@') && whatsapp.replace(/\D/g, '') === phoneDigits(phone)) {
+                      setWhatsapp('');
+                    }
+                  }}
+                  className="w-5 h-5 shrink-0 accent-[#111111] dark:accent-[#FEF08A] cursor-pointer disabled:opacity-50"
+                />
+                <span>Na tomto čísle mám i WhatsApp</span>
+              </label>
+            </div>
           </div>
           <div className="sm:col-span-2">
             <span className={labelCls}>Region</span>
@@ -493,7 +486,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                         ? 'Pro ověření vyplň jméno a příjmení restaurátora, na kterého je povolení vydané.'
                         : 'Číslo v rejstříku je, ale jméno nesouhlasí s profilem.')}
                     {user.licenceCheck.result === 'name_mismatch' && user.licenceCheck.registryName && (
-                      <span className="block text-xs font-medium">V rejstříku je: {user.licenceCheck.registryName}</span>
+                      <span className="block text-xs font-medium">
+                        V rejstříku je: {user.licenceCheck.registryName}
+                        {user.firstName?.trim() && user.lastName?.trim()
+                          ? ` (v profilu: ${user.firstName} ${user.lastName}; pořadí jména a příjmení nerozhoduje)`
+                          : ''}
+                      </span>
                     )}
                     {user.licenceCheck.result === 'ambiguous' && 'Zadej celé číslo povolení (č.j.).'}
                     {user.licenceCheck.result === 'taken' &&
@@ -514,7 +512,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label htmlFor="pf-instagram" className={labelCls}>
               Instagram
@@ -528,6 +526,26 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               className={inputCls}
             />
             <FieldError message={fieldErrors.instagram} />
+          </div>
+          <div>
+            {waSame && phone.trim() !== '' ? (
+              <p className="text-sm font-bold text-[#111111] dark:text-stone-100 sm:pt-7">WhatsApp: stejné číslo jako telefon</p>
+            ) : (
+              <>
+                <label htmlFor="pf-whatsapp" className={labelCls}>
+                  WhatsApp (jiné číslo nebo @uživatel)
+                </label>
+                <input
+                  id="pf-whatsapp"
+                  type="text"
+                  placeholder="+420 777 123 456 nebo @uzivatel"
+                  value={whatsapp}
+                  onChange={(e) => setWhatsapp(e.target.value)}
+                  className={inputCls}
+                />
+              </>
+            )}
+            <FieldError message={fieldErrors.whatsapp} />
           </div>
         </div>
         <p className="text-[11px] font-bold text-stone-600 dark:text-stone-400">
@@ -548,45 +566,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           {saved && <span className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">Uloženo.</span>}
         </div>
       </form>
-
-      <section className={`${cardCls} p-5 sm:p-6 space-y-3`}>
-        <h2 className={sectionTitle}>Vzhled</h2>
-        <div
-          role="group"
-          aria-label="Vzhled aplikace"
-          className="inline-flex flex-wrap items-center gap-1 p-1.5 bg-white dark:bg-[#1C1E26] rounded-2xl border-2 border-[#111111] dark:border-stone-500 shadow-[3px_3px_0px_#111111] dark:shadow-[3px_3px_0px_#000000]"
-        >
-          {(
-            [
-              ['system', 'Podle systému'],
-              ['light', 'Světlý'],
-              ['dark', 'Tmavý'],
-            ] as const
-          ).map(([value, label]) => {
-            const active = user.themePreference === value;
-            return (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={active}
-                disabled={themeBusy}
-                onClick={() => chooseTheme(value)}
-                className={`px-3.5 py-2 rounded-xl border-2 text-xs sm:text-sm font-extrabold transition-all cursor-pointer disabled:opacity-60 ${
-                  active
-                    ? 'bg-[#FEF08A] text-[#111111] border-[#111111] shadow-[2px_2px_0px_#111111]'
-                    : 'border-transparent text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#262933]'
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-        <p className="text-xs font-bold text-stone-600 dark:text-stone-400">
-          Bez přihlášení se řídí nastavením systému, jinak je tmavý.
-        </p>
-        {themeError && <ErrorBox message={themeError} />}
-      </section>
 
       <form onSubmit={savePassword} className={`${cardCls} p-5 sm:p-6 space-y-3.5`}>
         <h2 className={sectionTitle}>Heslo</h2>
@@ -640,28 +619,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           {pwBusy ? 'Ukládám…' : user.hasPassword ? 'Změnit heslo' : 'Nastavit heslo'}
         </button>
       </form>
-
-      <section className={`${cardCls} p-5 sm:p-6`}>
-        <h2 className={sectionTitle}>Moje domluvené zakázky</h2>
-        {booked.length === 0 ? (
-          <p className="text-xs font-bold text-stone-600 dark:text-stone-400">Zatím žádné domluvené zakázky.</p>
-        ) : (
-          <ul className="space-y-3">
-            {booked.map((b) => (
-              <li
-                key={b.engagementId}
-                className="p-3 rounded-xl border-2 border-[#111111] dark:border-stone-500 bg-[#FFFDF7] dark:bg-[#121318] space-y-2"
-              >
-                <div className="text-sm font-extrabold text-[#111111] dark:text-white break-words">{b.title}</div>
-                <div className="text-xs font-bold text-stone-700 dark:text-stone-300">
-                  {b.city} · {formatRange(b.dateFrom, b.dateTo)}
-                </div>
-                <ContactBox title="Zadavatel" contact={b.posterContact} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </main>
   );
 };

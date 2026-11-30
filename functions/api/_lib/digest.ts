@@ -46,12 +46,16 @@ interface NotificationRow {
 
 export function buildDigestHtml(items: NotificationRow[], appUrl: string): string {
   const list = items
-    .map(
-      (n) =>
-        n.type === 'job_removed'
-          ? `<li style="margin-bottom:6px;"><b>${escapeHtml(LABELS.job_removed)}</b>${n.title ? ` „${escapeHtml(n.title)}“` : ''}.${n.reason?.trim() ? ` Důvod: ${escapeHtml(n.reason)}` : ''}</li>`
-          : `<li style="margin-bottom:6px;"><b>${escapeHtml(LABELS[n.type] ?? n.type)}</b>${n.title ? `: ${escapeHtml(n.title)}` : ''}</li>`
-    )
+    .map((n) => {
+      if (n.type === 'job_removed') {
+        return `<li style="margin-bottom:6px;"><b>${escapeHtml(LABELS.job_removed)}</b>${n.title ? ` „${escapeHtml(n.title)}“` : ''}.${n.reason?.trim() ? ` Důvod: ${escapeHtml(n.reason)}` : ''}</li>`;
+      }
+      const extra =
+        n.reason?.trim() && (n.type === 'job_closed' || n.type === 'declined' || n.type === 'invite_cancelled' || n.type === 'invite_declined' || n.type === 'withdrawn')
+          ? ` – Zpráva: ${escapeHtml(n.reason.trim())}`
+          : '';
+      return `<li style="margin-bottom:6px;"><b>${escapeHtml(LABELS[n.type] ?? n.type)}</b>${n.title ? `: ${escapeHtml(n.title)}` : ''}${extra}</li>`;
+    })
     .join('');
   const link = `${appUrl}/?profil=1`;
   return `

@@ -1,19 +1,25 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { HammerLogo } from './HammerLogo';
 import { OwnProfile } from '@/types/api';
 import { initials, unreadLabel } from '@/lib/format';
 import { UnreadBadge, headerBtn, headerIconBtn } from './ui';
-import { LogIn, Camera, BookUser, UserRound, Moon, Sun } from 'lucide-react';
+import { LogIn, Camera, BookUser, UserRound, Moon, Sun, Bell, Briefcase } from 'lucide-react';
 
 interface HeaderProps {
   user: OwnProfile | null;
   unreadCount: number;
+  onHome: () => void;
   onOpenDirectory: () => void;
   /** Adresář je právě otevřený (zvýrazní tlačítko / položku menu). */
   directoryActive: boolean;
   onOpenProfile: () => void;
+  profileActive?: boolean;
+  onOpenMyJobs: () => void;
+  myJobsActive?: boolean;
+  onOpenNotifications: () => void;
   onLogin: () => void;
   /** D57: aktuální vzhled a přepnutí na opačný. */
   isDark: boolean;
@@ -27,9 +33,14 @@ const menuItem =
 export const Header: React.FC<HeaderProps> = ({
   user,
   unreadCount,
+  onHome,
   onOpenDirectory,
   directoryActive,
   onOpenProfile,
+  profileActive = false,
+  onOpenMyJobs,
+  myJobsActive = false,
+  onOpenNotifications,
   onLogin,
   isDark,
   onToggleTheme,
@@ -61,19 +72,29 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="sticky top-0 z-30 bg-white dark:bg-[#181A20] border-b-2 border-[#111111] dark:border-[#E2E8F0]/30 transition-colors">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between min-h-14 sm:min-h-16 py-2 gap-1.5 sm:gap-3">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#FEF08A] border-2 border-[#111111] ${shadowSm} flex items-center justify-center text-[#111111] shrink-0`}>
+          <Link
+            href="/"
+            onClick={(e) => {
+              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                e.preventDefault();
+                onHome();
+              }
+            }}
+            aria-label="Restaurion – hlavní stránka"
+            className="flex items-center gap-2 sm:gap-3 min-w-0 group cursor-pointer rounded-xl outline-hidden focus-visible:ring-2 focus-visible:ring-[#FF5733]"
+          >
+            <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#FEF08A] border-2 border-[#111111] ${shadowSm} group-hover:translate-x-[1px] group-hover:translate-y-[1px] group-hover:shadow-[1px_1px_0px_#111111] transition-all flex items-center justify-center text-[#111111] shrink-0`}>
               <HammerLogo className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div className="flex items-baseline gap-2 min-w-0">
-              <span className="font-serif font-bold text-lg sm:text-2xl truncate tracking-tight text-[#111111] dark:text-white">
+              <span className="font-serif font-bold text-lg sm:text-2xl truncate tracking-tight text-[#111111] dark:text-white group-hover:underline underline-offset-4 decoration-2">
                 Restaurion
               </span>
               <span className="hidden lg:inline-block text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-stone-100 dark:bg-[#262933] border border-[#111111] dark:border-stone-500 text-[#111111] dark:text-stone-200">
                 Památková řemesla
               </span>
             </div>
-          </div>
+          </Link>
 
           <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-2.5">
             <button
@@ -133,14 +154,45 @@ export const Header: React.FC<HeaderProps> = ({
                   <div className="absolute right-0 top-full pt-2 z-40">
                     <div
                       role="menu"
-                      aria-label="Profil a Adresář"
-                      className="min-w-48 p-1.5 rounded-xl bg-white dark:bg-[#1C1E26] border-2 border-[#111111] dark:border-stone-400 shadow-[3px_3px_0px_#111111] dark:shadow-[3px_3px_0px_#000000] space-y-1"
+                      aria-label="Profil, zakázky, upozornění a Adresář"
+                      className="min-w-52 p-1.5 rounded-xl bg-white dark:bg-[#1C1E26] border-2 border-[#111111] dark:border-stone-400 shadow-[3px_3px_0px_#111111] dark:shadow-[3px_3px_0px_#000000] space-y-1"
                     >
                       <button
                         type="button"
                         role="menuitem"
+                        onClick={() => pick(onOpenNotifications)}
+                        className={`${menuItem} justify-between hover:bg-[#FEF08A] dark:hover:bg-[#323644]`}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Bell className="w-4 h-4 shrink-0" />
+                          <span>Upozornění</span>
+                        </span>
+                        {unreadCount > 0 && (
+                          <span className="min-w-5 h-5 px-1.5 rounded-full bg-[#FF5733] text-white border-2 border-[#111111] dark:border-white text-[10px] font-extrabold inline-flex items-center justify-center">
+                            {unreadCount > 99 ? '99+' : unreadCount}
+                          </span>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        aria-current={myJobsActive ? 'page' : undefined}
+                        onClick={() => pick(onOpenMyJobs)}
+                        className={`${menuItem} ${
+                          myJobsActive ? 'bg-[#FEF08A] dark:bg-[#FEF08A] dark:text-[#111111]' : 'hover:bg-[#FEF08A] dark:hover:bg-[#323644]'
+                        }`}
+                      >
+                        <Briefcase className="w-4 h-4 shrink-0" />
+                        <span>Moje zakázky</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        aria-current={profileActive ? 'page' : undefined}
                         onClick={() => pick(onOpenProfile)}
-                        className={`${menuItem} hover:bg-[#FEF08A] dark:hover:bg-[#323644]`}
+                        className={`${menuItem} ${
+                          profileActive ? 'bg-[#FEF08A] dark:bg-[#FEF08A] dark:text-[#111111]' : 'hover:bg-[#FEF08A] dark:hover:bg-[#323644]'
+                        }`}
                       >
                         <UserRound className="w-4 h-4 shrink-0" />
                         <span>Můj profil</span>

@@ -7,6 +7,7 @@ import { formatRange } from '@/lib/format';
 import { ErrorBox, secondaryBtn } from './ui';
 import { engagementBadge } from './engagementStatus';
 import { CreateJobModal } from './CreateJobModal';
+import { CloseJobModal } from './CloseJobModal';
 import { ActionMenu } from './ActionMenu';
 import { InterestedList } from './InterestedList';
 import { HammerLogo } from './HammerLogo';
@@ -167,6 +168,7 @@ export const MyListings: React.FC<MyListingsProps> = ({ onChanged, onNeedProfile
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editing, setEditing] = useState<PublicJob | null>(null);
+  const [closing, setClosing] = useState<PublicJob | null>(null);
 
   const load = useCallback(async () => {
     setError('');
@@ -189,15 +191,15 @@ export const MyListings: React.FC<MyListingsProps> = ({ onChanged, onNeedProfile
     onChanged();
   };
 
-  const closeJob = async (job: PublicJob) => {
-    if (!window.confirm('Opravdu chceš inzerát ukončit? Zmizí z nástěnky a nepůjde už upravit.')) return;
+  const confirmCloseJob = async (job: PublicJob, reason?: string) => {
     setBusyId(job.id);
     setError('');
     try {
-      await api(`/api/jobs/${encodeURIComponent(job.id)}`, { method: 'PATCH', body: { status: 'closed' } });
+      await api(`/api/jobs/${encodeURIComponent(job.id)}`, {
+        method: 'PATCH',
+        body: reason ? { status: 'closed', reason } : { status: 'closed' },
+      });
       changed();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Inzerát se nepodařilo ukončit.');
     } finally {
       setBusyId(null);
     }
@@ -225,7 +227,7 @@ export const MyListings: React.FC<MyListingsProps> = ({ onChanged, onNeedProfile
             ) : (
               <ul className="space-y-3">
                 {active.map((j) => (
-                  <Row key={j.id} job={j} busy={busyId === j.id} onEdit={setEditing} onChanged={changed} onClose={closeJob} />
+                  <Row key={j.id} job={j} busy={busyId === j.id} onEdit={setEditing} onChanged={changed} onClose={setClosing} />
                 ))}
               </ul>
             )}
@@ -235,12 +237,21 @@ export const MyListings: React.FC<MyListingsProps> = ({ onChanged, onNeedProfile
               <h3 className={groupTitle}>Ukončené ({closed.length})</h3>
               <ul className="space-y-3">
                 {closed.map((j) => (
-                  <Row key={j.id} job={j} busy={false} onEdit={setEditing} onChanged={changed} onClose={closeJob} />
+                  <Row key={j.id} job={j} busy={false} onEdit={setEditing} onChanged={changed} onClose={setClosing} />
                 ))}
               </ul>
             </section>
           )}
         </>
+      )}
+
+      {closing && (
+        <CloseJobModal
+          title={closing.title}
+          interestedCount={closing.interestedCount}
+          onClose={() => setClosing(null)}
+          onConfirm={(reason) => confirmCloseJob(closing, reason)}
+        />
       )}
 
       {editing && (

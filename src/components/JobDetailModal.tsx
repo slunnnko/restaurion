@@ -9,6 +9,7 @@ import { MAX_PHOTO_CAPTION } from '@/lib/limits';
 import { ApiError } from '@/lib/api';
 import { deleteJobPhoto, setJobPhotoCaption } from '@/lib/image';
 import { ContactsOrLogin, IconTip, PosterByline } from './ui';
+import { InterestedList } from './InterestedList';
 import { MapPin, Calendar, Coins, Church, Check, ArrowRight, ChevronLeft, ChevronRight, X, Trash2, Pencil } from 'lucide-react';
 
 export interface JobDetailTypeInfo {
@@ -67,6 +68,10 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: jobProp, ty
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (captionInputRef.current && e.target === captionInputRef.current) return; // the caption input handles its own Enter / Esc
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      // If a nested modal (e.g. EngagementDetailModal from InterestedList) is open on top, don't hijack keys.
+      if (document.querySelectorAll('[role="dialog"]').length > 1) return;
       if (e.key === 'Escape') onClose();
       else if (e.key === 'ArrowLeft') step(-1);
       else if (e.key === 'ArrowRight') step(1);
@@ -330,7 +335,11 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: jobProp, ty
         </div>
 
         {created && <div className="mb-1 text-xs font-semibold text-stone-600 dark:text-stone-400">Přidáno {created}</div>}
-        {!job.isMine && (
+        {job.isMine ? (
+          <div className="mt-4 pt-4 border-t-2 border-[#111111]/15 dark:border-stone-700">
+            <InterestedList job={job} onChanged={() => onChanged?.()} showHeading />
+          </div>
+        ) : (
           <div className="mt-2">
             <ContactsOrLogin contact={job.posterContact} onLogin={onLogin} />
           </div>

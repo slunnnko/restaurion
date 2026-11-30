@@ -44,13 +44,13 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
   }
 
   try {
-    let withdrawReason: string | null = null;
-    if (action === 'withdraw') {
+    let reasonText: string | null = null;
+    if (action === 'withdraw' || action === 'decline') {
       if (body.reason !== undefined && body.reason !== null && typeof body.reason !== 'string') {
         return jsonResponse({ error: 'Důvod musí být text.', fieldErrors: { reason: 'Důvod musí být text.' } }, 400);
       }
-      withdrawReason = str(body.reason) || null;
-      if (withdrawReason && [...withdrawReason].length > 500) {
+      reasonText = str(body.reason) || null;
+      if (reasonText && [...reasonText].length > 500) {
         return jsonResponse({ error: 'Důvod je příliš dlouhý.', fieldErrors: { reason: 'Nejvýše 500 znaků.' } }, 400);
       }
     }
@@ -200,7 +200,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         type: 'withdrawn',
         jobId: eng.job_id,
         engagementId: id,
-        reason: withdrawReason,
+        reason: reasonText,
       });
       return jsonResponse({ engagement: { id, status: 'withdrawn' } });
     }
@@ -212,8 +212,12 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         if (action !== 'decline') return jsonResponse({ error: 'Pozvánku přijímá pozvaný řemeslník.' }, 409);
         if (eng.status !== 'pending') return jsonResponse({ error: 'O tomto zájmu už bylo rozhodnuto.' }, 409);
         if (eng.contacted_at) return jsonResponse({ error: 'Použij Nedohodli jsme se.' }, 409);
+        if (!reasonText || [...reasonText].length < 5) {
+          const msg = 'Napiš prosím řemeslníkovi krátkou zprávu (5–500 znaků).';
+          return jsonResponse({ error: msg, fieldErrors: { reason: msg } }, 400);
+        }
         await db.prepare(`UPDATE engagements SET status = 'withdrawn', ended_by = ?, responded_at = datetime('now') WHERE id = ?`).bind(auth.userId, id).run();
-        await insertNotification(db, { profileId: eng.worker_id, type: 'invite_cancelled', jobId: eng.job_id, engagementId: id });
+        await insertNotification(db, { profileId: eng.worker_id, type: 'invite_cancelled', jobId: eng.job_id, engagementId: id, reason: reasonText });
         return jsonResponse({ engagement: { id, status: 'withdrawn' } });
       }
       if (eng.worker_id !== auth.userId) return jsonResponse({ error: 'Rozhodnout může jen pozvaný řemeslník.' }, 403);
@@ -241,6 +245,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         type: action === 'accept' ? 'invite_accepted' : 'invite_declined',
         jobId: eng.job_id,
         engagementId: id,
+        ...(action === 'decline' && reasonText ? { reason: reasonText } : {}),
       });
       return jsonResponse({ engagement: { id, status: result } });
     }
@@ -248,6 +253,10 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     if (eng.author_id !== auth.userId) return jsonResponse({ error: 'Rozhodnout může jen zadavatel zakázky.' }, 403);
     if (eng.j_type === 'craftsman_available' && action === 'accept') return jsonResponse({ error: 'U nabídky se nepřijímá.' }, 409);
     if (eng.status !== 'pending') return jsonResponse({ error: 'O tomto zájmu už bylo rozhodnuto.' }, 409);
+    if (action === 'decline' && (!reasonText || [...reasonText].length < 5)) {
+      const msg = 'Napiš prosím zájemci krátkou zprávu (5–500 znaků).';
+      return jsonResponse({ error: msg, fieldErrors: { reason: msg } }, 400);
+    }
 
     if (action === 'accept') {
       const today = todayUtc();
@@ -266,7 +275,13 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       .prepare(`UPDATE engagements SET status = ?, ended_by = ?, responded_at = datetime('now') WHERE id = ?`)
       .bind(status, action === 'accept' ? null : auth.userId, id)
       .run();
-    await insertNotification(db, { profileId: eng.worker_id, type: status, jobId: eng.job_id, engagementId: id });
+    await insertNotification(db, {
+      profileId: eng.worker_id,
+      type: status,
+      jobId: eng.job_id,
+      engagementId: id,
+      ...(status === 'declined' ? { reason: reasonText } : {}),
+    });
     return jsonResponse({
       engagement: { id, status },
       ...(status === 'accepted' ? { contact: mapContactPrefixed(eng, 'w') } : {}),

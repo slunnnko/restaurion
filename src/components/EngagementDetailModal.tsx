@@ -3,7 +3,19 @@
 import React, { useState } from 'react';
 import { ContactInfo, EngagementForPoster, EngagementStatus, PublicJob } from '@/types/api';
 import { api, ApiError } from '@/lib/api';
-import { ModalShell, ErrorBox, ContactLinks, ContactButton, NoDealButton, primaryBtn, secondaryBtn, dangerBtn } from './ui';
+import {
+  ModalShell,
+  ErrorBox,
+  FieldError,
+  ContactLinks,
+  ContactButton,
+  NoDealButton,
+  textareaCls,
+  labelCls,
+  primaryBtn,
+  secondaryBtn,
+  dangerBtn,
+} from './ui';
 import { iconBtn } from './ActionMenu';
 import { DirectoryCard } from './DirectoryCard';
 import { engagementBadge } from './engagementStatus';
@@ -22,32 +34,36 @@ export const EngagementDetailModal: React.FC<EngagementDetailModalProps> = ({ jo
   const [view, setView] = useState<'detail' | 'profile'>('detail');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
+  const [declining, setDeclining] = useState(false);
+  const [declineReason, setDeclineReason] = useState('');
+  const [declineFieldError, setDeclineFieldError] = useState('');
   const isOffer = job.jobType === 'craftsman_available';
   const x = engagement;
   const isInvite = x.initiatedBy === 'poster';
   const badge = engagementBadge(x);
   const contacted = x.status === 'pending' && !!x.contactedAt;
   const ended = x.status === 'declined' || x.status === 'withdrawn';
+  const trimmedReason = declineReason.trim();
+  const reasonLen = [...trimmedReason].length;
 
-  const decide = async (action: 'accept' | 'decline' | 'contact' | 'no_deal' | 'reopen') => {
-    if (action === 'decline') {
-      const text = isInvite
-        ? `Opravdu zrušit poptávku pro ${x.worker.name}? Dostane upozornění.`
-        : `Opravdu odmítnout ${x.worker.name}? Dostane upozornění.`;
-      if (!window.confirm(text)) return;
-    }
+  const decide = async (action: 'accept' | 'decline' | 'contact' | 'no_deal' | 'reopen', reason?: string) => {
     if (action === 'reopen' && !window.confirm(`Vrátit jednání s ${x.worker.name} zpět? Dostane upozornění.`)) return;
     setBusy(true);
     setActionError('');
+    setDeclineFieldError('');
     try {
       const data = await api<{ engagement: { id: string; status: EngagementStatus; contactedAt?: string; respondBy?: string }; contact?: ContactInfo }>(
         `/api/engagements/${encodeURIComponent(x.id)}`,
-        { method: 'POST', body: { action } }
+        { method: 'POST', body: reason ? { action, reason } : { action } }
       );
       const { endedBy: _endedBy, canReopen: _canReopen, ...rest } = x;
       void _endedBy;
       void _canReopen;
       const nowEnded = data.engagement.status === 'declined' || data.engagement.status === 'withdrawn';
+      if (action === 'decline') {
+        setDeclining(false);
+        setDeclineReason('');
+      }
       onDecided({
         ...rest,
         status: data.engagement.status,
@@ -60,7 +76,12 @@ export const EngagementDetailModal: React.FC<EngagementDetailModalProps> = ({ jo
         ...(action === 'contact' ? { unconfirmed: false } : {}),
       });
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : 'Akci se nepodařilo provést.');
+      if (err instanceof ApiError) {
+        setActionError(err.message);
+        setDeclineFieldError(err.fieldErrors?.reason ?? '');
+      } else {
+        setActionError('Akci se nepodařilo provést.');
+      }
     } finally {
       setBusy(false);
     }
@@ -120,38 +141,89 @@ export const EngagementDetailModal: React.FC<EngagementDetailModalProps> = ({ jo
             <p className="text-xs font-semibold text-stone-600 dark:text-stone-400">Kontakt navázán {formatShortDay(x.contactedAt.slice(0, 10))}</p>
           )}
 
-          {x.status === 'pending' && !isOffer && (
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              {!contacted && <ContactButton disabled={busy} onClick={() => void decide('contact')} />}
-              {!isInvite && (
-                <button type="button" disabled={busy} onClick={() => void decide('accept')} className={primaryBtn}>
-                  Přijmout
+          {declining ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (reasonLen < 5 || reasonLen > 500 || busy) return;
+                void decide('decline', trimmedReason);
+              }}
+              className="p-3.5 rounded-xl border-2 border-[#111111] dark:border-stone-500 bg-[#FFFDF7] dark:bg-[#15171E] space-y-2.5"
+            >
+              <div>
+                <label htmlFor="decline-reason" className={labelCls}>
+                  {isInvite ? `Zpráva pro ${x.worker.name} ke zrušení poptávky (povinné)` : `Zpráva pro ${x.worker.name} k odmítnutí (povinné)`}
+                </label>
+                <textarea
+                  id="decline-reason"
+                  rows={3}
+                  maxLength={500}
+                  value={declineReason}
+                  onChange={(e) => setDeclineReason(e.target.value)}
+                  placeholder="Např. děkuji za zájem, tentokrát jsme vybrali kolegu z okolí…"
+                  className={textareaCls}
+                />
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <FieldError message={declineFieldError || (reasonLen > 500 ? 'Nejvýše 500 znaků.' : undefined)} />
+                  <span className="ml-auto text-[11px] font-bold text-stone-600 dark:text-stone-400">
+                    {reasonLen}/500
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setDeclining(false);
+                    setDeclineFieldError('');
+                    setActionError('');
+                  }}
+                  className={secondaryBtn}
+                >
+                  Zpět
                 </button>
-              )}
-              {contacted ? (
-                <NoDealButton disabled={busy} onConfirm={() => void decide('no_deal')} />
-              ) : (
-                <button type="button" disabled={busy} onClick={() => void decide('decline')} className={dangerBtn}>
-                  {isInvite ? 'Zrušit poptávku' : 'Odmítnout'}
+                <button type="submit" disabled={busy || reasonLen < 5 || reasonLen > 500} className={dangerBtn}>
+                  {busy ? 'Odesílám…' : isInvite ? 'Zrušit poptávku a poslat zprávu' : 'Odmítnout a poslat zprávu'}
                 </button>
+              </div>
+            </form>
+          ) : (
+            <>
+              {x.status === 'pending' && !isOffer && (
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {!contacted && <ContactButton disabled={busy} onClick={() => void decide('contact')} />}
+                  {!isInvite && (
+                    <button type="button" disabled={busy} onClick={() => void decide('accept')} className={primaryBtn}>
+                      Přijmout
+                    </button>
+                  )}
+                  {contacted ? (
+                    <NoDealButton disabled={busy} onConfirm={() => void decide('no_deal')} />
+                  ) : (
+                    <button type="button" disabled={busy} onClick={() => setDeclining(true)} className={dangerBtn}>
+                      {isInvite ? 'Zrušit poptávku' : 'Odmítnout'}
+                    </button>
+                  )}
+                </div>
               )}
-            </div>
-          )}
 
-          {ended && x.canReopen && (
-            <div className="flex flex-wrap gap-2 pt-1">
-              <button type="button" disabled={busy} onClick={() => void decide('reopen')} className={secondaryBtn}>
-                Vrátit do jednání
-              </button>
-            </div>
-          )}
+              {ended && x.canReopen && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button type="button" disabled={busy} onClick={() => void decide('reopen')} className={secondaryBtn}>
+                    Vrátit do jednání
+                  </button>
+                </div>
+              )}
 
-          {x.status === 'pending' && isOffer && !isInvite && (
-            <div className="flex flex-wrap gap-2 pt-1">
-              <button type="button" disabled={busy} onClick={() => void decide('decline')} className={dangerBtn}>
-                Odmítnout
-              </button>
-            </div>
+              {x.status === 'pending' && isOffer && !isInvite && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button type="button" disabled={busy} onClick={() => setDeclining(true)} className={dangerBtn}>
+                    Odmítnout
+                  </button>
+                </div>
+              )}
+            </>
           )}
 
           <ContactLinks contact={x.workerContact} />

@@ -127,6 +127,11 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ onClose,
                     Důvod: {n.reason}
                   </div>
                 )}
+                {(n.type === 'job_closed' || n.type === 'declined' || n.type === 'invite_cancelled' || n.type === 'invite_declined') && n.reason && (
+                  <div className="mt-1 text-xs font-semibold text-stone-700 dark:text-stone-300 break-words whitespace-pre-line">
+                    {n.type === 'invite_declined' ? 'Zpráva od řemeslníka' : 'Zpráva od zadavatele'}: {n.reason}
+                  </div>
+                )}
                 <div className="mt-1 text-[10px] font-semibold text-stone-500 dark:text-stone-400">
                   {n.createdAt.slice(0, 16).replace('T', ' ')}
                 </div>

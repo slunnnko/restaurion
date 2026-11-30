@@ -14,7 +14,6 @@ import {
   IconTip,
   PosterByline,
   cardActionBtn,
-  cardIconBtn,
   cardInfoBox,
   primaryBtn,
   secondaryBtn,
@@ -22,8 +21,8 @@ import {
 } from './ui';
 import { engagementBadge } from './engagementStatus';
 import { ActionMenu, MenuAction } from './ActionMenu';
-import { InterestedList } from './InterestedList';
 import { WithdrawModal } from './WithdrawModal';
+import { CloseJobModal } from './CloseJobModal';
 import { JobDetailModal } from './JobDetailModal';
 import { DeleteJobModal } from './DeleteJobModal';
 import { LicenceDetailModal } from './LicenceDetailModal';
@@ -37,6 +36,7 @@ import {
   Church,
   ArrowRight,
   UserCheck,
+  Users,
   Pencil,
   Trash2,
   X,
@@ -52,7 +52,7 @@ interface JobCardProps {
   highlighted?: boolean;
   onRespond: (job: PublicJob) => void;
   onWithdraw: (job: PublicJob, reason?: string) => Promise<void>;
-  onCloseJob: (job: PublicJob) => Promise<void>;
+  onCloseJob: (job: PublicJob, reason?: string) => Promise<void>;
   /** Po přijetí / odmítnutí zájemce, aby si nástěnka obnovila data. */
   onChanged: () => void;
   onEdit: (job: PublicJob) => void;
@@ -116,6 +116,7 @@ export const JobCard: React.FC<JobCardProps> = ({
     if (autoOpenDetail) setDetail((cur) => cur ?? { index: 0 });
   }, [autoOpenDetail]);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [closeOpen, setCloseOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [interestOpen, setInterestOpen] = useState(false);
   const [licenceOpen, setLicenceOpen] = useState(false);
@@ -190,7 +191,7 @@ export const JobCard: React.FC<JobCardProps> = ({
     <button
       type="button"
       onClick={() => onRespond(job)}
-      className={`${cardActionBtn} text-[#111111] bg-[#FEF08A] hover:bg-[#FDE047] border-[#111111] dark:border-[#111111]`}
+      className={`${cardActionBtn} whitespace-nowrap text-[#111111] bg-[#FEF08A] hover:bg-[#FDE047] border-[#111111] dark:border-[#111111]`}
     >
       <span>{primaryLabel}</span>
       <ArrowRight className="w-3.5 h-3.5" />
@@ -198,8 +199,7 @@ export const JobCard: React.FC<JobCardProps> = ({
   ) : null;
 
   const handleClose = () => {
-    if (!window.confirm('Opravdu chceš inzerát ukončit? Zmizí z nástěnky.')) return;
-    void run(() => onCloseJob(job));
+    setCloseOpen(true);
   };
 
   const handleDelete = () => {
@@ -222,9 +222,9 @@ export const JobCard: React.FC<JobCardProps> = ({
 
   // D43: ukončený zájem jako kompaktní šedý štítek s možností „Vrátit“ (bez samostatné sekce „Tvůj zájem“).
   const endedInline = endedEng ? (
-    <div className="inline-flex flex-wrap items-center gap-1.5 shrink-0">
+    <div className="inline-flex items-center gap-1.5 shrink-0">
       <span
-        className={`inline-flex items-center min-h-9 px-3 py-1 rounded-xl border-2 border-[#111111] dark:border-stone-500 text-xs font-extrabold opacity-75 ${
+        className={`inline-flex items-center h-9 px-2.5 rounded-xl border-2 border-[#111111] dark:border-stone-500 text-xs font-extrabold opacity-75 whitespace-nowrap ${
           engagementBadge(endedEng).cls
         }`}
       >
@@ -235,7 +235,7 @@ export const JobCard: React.FC<JobCardProps> = ({
           type="button"
           disabled={busy}
           onClick={() => void decideInvite('reopen')}
-          className={`${secondaryBtn} !min-h-9 !px-3 !py-1`}
+          className={`${secondaryBtn} !min-h-9 !h-9 !px-2.5 !py-0 whitespace-nowrap`}
         >
           Vrátit
         </button>
@@ -243,7 +243,7 @@ export const JobCard: React.FC<JobCardProps> = ({
     </div>
   ) : null;
 
-  // F3: jméno zadavatele je dole vlevo, u tlačítka „Mám zájem“ nebo stavového tlačítka „Zájem odeslán“.
+  // F3/D60: jméno zadavatele dole vlevo na jednom řádku vedle akce vpravo (compact zamezí zalamování akčního tlačítka).
   const byline = (
     <PosterByline
       name={job.poster.name}
@@ -251,6 +251,7 @@ export const JobCard: React.FC<JobCardProps> = ({
       unverified={job.poster.licenceUnverified === true}
       registryName={job.poster.licenceRegistryName}
       onLicenceClick={hasLicenceBadge ? openLicenceDetail : undefined}
+      compact
     />
   );
 
@@ -259,15 +260,31 @@ export const JobCard: React.FC<JobCardProps> = ({
     setInterestOpen(true);
   };
 
-  // Aktivní zájem nahrazuje tlačítko „Mám zájem“ přímo na jeho místě (vpravo od jména zadavatele).
+  // D60: vlastník inzerátu má zájemce schované do detailu; na kartě jen kompaktní jednořádkové tlačítko „Zájemci (N)“.
+  const ownerInterestedButton = job.isMine ? (
+    <button
+      type="button"
+      onClick={() => setDetail({ index: 0 })}
+      className={`${cardActionBtn} !px-3 whitespace-nowrap ${
+        job.interestedCount > 0
+          ? 'bg-[#FEF08A] hover:bg-[#FDE047] text-[#111111] border-[#111111] dark:border-[#111111]'
+          : 'bg-white dark:bg-[#252834] hover:bg-stone-100 dark:hover:bg-[#323644] text-[#111111] dark:text-stone-100'
+      }`}
+    >
+      <Users className="w-4 h-4 shrink-0" />
+      <span>Zájemci ({job.interestedCount})</span>
+    </button>
+  ) : null;
+
+  // Aktivní zájem nahrazuje tlačítko „Mám zájem“ přímo na jeho místě v jediném sjednoceném h-11 bloku (nikdy neskočí na druhý řádek).
   const isActiveJobInterest = !job.isMine && !isOffer && !isInvitedToMe && (engStatus === 'pending' || engStatus === 'accepted');
   const interestControl = isActiveJobInterest ? (
-    <div className="inline-flex items-center gap-1.5 shrink-0">
+    <div className="inline-flex items-stretch h-11 rounded-xl border-2 border-[#111111] dark:border-stone-400 shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] overflow-hidden shrink-0">
       <button
         type="button"
         onClick={openInterestModal}
         title="Zobrazit kontakt zadavatele a možnosti zájmu"
-        className={`${cardActionBtn} ${
+        className={`inline-flex items-center justify-center gap-1 px-2.5 text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer ${
           engStatus === 'accepted'
             ? 'bg-emerald-100 dark:bg-emerald-950 hover:bg-emerald-200 dark:hover:bg-emerald-900 text-emerald-950 dark:text-emerald-200'
             : contacted
@@ -276,7 +293,7 @@ export const JobCard: React.FC<JobCardProps> = ({
         }`}
       >
         {contacted ? <Handshake className="w-3.5 h-3.5 shrink-0" /> : <Check className="w-3.5 h-3.5 shrink-0" />}
-        <span>{engStatus === 'accepted' ? 'Přijato' : contacted ? 'Kontakt navázán' : 'Zájem odeslán'}</span>
+        <span>{engStatus === 'accepted' ? 'Přijato' : contacted ? 'V kontaktu' : 'Zájem odeslán'}</span>
       </button>
       {!contacted && (
         <button
@@ -285,7 +302,7 @@ export const JobCard: React.FC<JobCardProps> = ({
           onClick={() => setWithdrawOpen(true)}
           aria-label={engStatus === 'accepted' ? 'Odstoupit' : 'Zrušit zájem'}
           title={engStatus === 'accepted' ? 'Odstoupit' : 'Zrušit zájem'}
-          className={`${cardIconBtn} bg-white dark:bg-[#252834] hover:bg-red-100 dark:hover:bg-red-950/60 text-[#111111] dark:text-white`}
+          className="inline-flex items-center justify-center w-9 border-l-2 border-[#111111] dark:border-stone-400 bg-white dark:bg-[#252834] hover:bg-red-100 dark:hover:bg-red-950/60 text-[#111111] dark:text-white transition-colors cursor-pointer disabled:opacity-60"
         >
           <X className="w-4 h-4" />
         </button>
@@ -293,7 +310,11 @@ export const JobCard: React.FC<JobCardProps> = ({
     </div>
   ) : null;
 
-  const bottomRightSlot = primaryButton ?? interestControl ?? (!job.isMine && !isOffer && engStatus === 'declined' ? endedInline : null);
+  const bottomRightSlot =
+    ownerInterestedButton ??
+    primaryButton ??
+    interestControl ??
+    (!job.isMine && !isOffer && engStatus === 'declined' ? endedInline : null);
 
   const labelFor = (id: string) => CRAFT_CATEGORIES.find((c) => c.id === id)?.label ?? id;
 
@@ -428,10 +449,8 @@ export const JobCard: React.FC<JobCardProps> = ({
           </div>
         </div>
 
-        {/* Akce nad spodním řádkem (vlastní zájemci, pozvánky, nabídky, případně vrácení odstoupení) */}
-        {job.isMine ? (
-          <InterestedList job={job} onChanged={onChanged} showHeading />
-        ) : isInvitedToMe ? (
+        {/* Akce nad spodním řádkem (pozvánky, nabídky, případně vrácení odstoupení; zájemci vlastního inzerátu jsou v detailu) */}
+        {job.isMine ? null : isInvitedToMe ? (
           <div className="mb-3">
             <div className="text-[11px] font-extrabold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-1.5">
               Pozvánka od zadavatele
@@ -553,8 +572,8 @@ export const JobCard: React.FC<JobCardProps> = ({
         ) : null}
 
         {bottomRightSlot ? (
-          <div className="flex flex-wrap items-center justify-between gap-2.5 mt-3">
-            <div className="flex-1 min-w-[10rem]">{byline}</div>
+          <div className="flex items-center justify-between gap-2 mt-3">
+            <div className="flex-1 min-w-0">{byline}</div>
             {bottomRightSlot}
           </div>
         ) : (
@@ -646,6 +665,14 @@ export const JobCard: React.FC<JobCardProps> = ({
             onLogin();
           }}
           onClose={() => setLicenceOpen(false)}
+        />
+      )}
+      {closeOpen && (
+        <CloseJobModal
+          title={job.title}
+          interestedCount={job.interestedCount}
+          onClose={() => setCloseOpen(false)}
+          onConfirm={(reason) => onCloseJob(job, reason)}
         />
       )}
       {deleteOpen && onDeleteJob && (

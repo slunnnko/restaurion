@@ -146,6 +146,17 @@ export async function onRequestPatch(context: PagesContext): Promise<Response> {
       publishing = true;
     }
   }
+  let closeReason: string | null = null;
+  if ('reason' in body && body.reason !== undefined && body.reason !== null) {
+    if (typeof body.reason !== 'string') {
+      errors.reason = 'Zpráva pro zájemce musí být text.';
+    } else {
+      closeReason = str(body.reason) || null;
+      if (closeReason && [...closeReason].length > 500) {
+        errors.reason = 'Nejvýše 500 znaků.';
+      }
+    }
+  }
   if ('status' in body) {
     if (body.status !== 'closed') errors.status = 'Povolená hodnota je pouze „closed“.';
     else {
@@ -156,6 +167,11 @@ export async function onRequestPatch(context: PagesContext): Promise<Response> {
 
   try {
     const closing = body.status === 'closed' && existing.status === 'active';
+    const closedNotifs = closing ? await jobClosedNotifications(db, jobId, closeReason) : [];
+    // D60: closing a listing with waiting/accepted workers requires a short message for them.
+    if (closing && closedNotifs.length > 0 && (!closeReason || [...closeReason].length < 5)) {
+      return validationResponse({ reason: 'Napiš prosím zájemcům krátkou zprávu (5–500 znaků).' });
+    }
     // The update and all job_closed notifications go in ONE batch (atomic).
     const statements = [];
     if (sets.length > 0) {
@@ -163,8 +179,8 @@ export async function onRequestPatch(context: PagesContext): Promise<Response> {
         db.prepare(`UPDATE jobs SET ${sets.join(', ')}, updated_at = datetime('now') WHERE id = ?`).bind(...binds, jobId)
       );
     }
-    if (closing) {
-      statements.push(...(await jobClosedNotifications(db, jobId)));
+    if (closedNotifs.length > 0) {
+      statements.push(...closedNotifs);
     }
     if (statements.length > 0) await db.batch(statements);
     // Publishing is its own conditional UPDATE: only the request that really flips direct → public notifies.

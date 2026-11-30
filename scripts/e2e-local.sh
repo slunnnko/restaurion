@@ -228,9 +228,11 @@ eq "fourth job notifies w1 and w2" "$NOTIFIED" 2
 api w2 POST /api/jobs/$J4/respond '{}'
 E4=$(echo "$BODY" | jq -r '.engagement.id')
 api poster PATCH /api/jobs/$J4 '{"status":"closed"}'
-eq "poster closes fourth job" "$CODE" 200
+eq "closing job with active worker without reason -> 400 (D60)" "$CODE/$(echo "$BODY" | jq -r '.fieldErrors.reason != null')" "400/true"
+api poster PATCH /api/jobs/$J4 '{"status":"closed","reason":"Zakázka se odkládá na jaro."}'
+eq "poster closes fourth job with reason" "$CODE" 200
 api w2 GET /api/notifications
-eq "w2 got job_closed" "$(echo "$BODY" | jq -r --arg j "$J4" '[.items[] | select(.type=="job_closed" and .jobId==$j)] | length')" 1
+eq "w2 got job_closed with poster reason (D60)" "$(echo "$BODY" | jq -r --arg j "$J4" '[.items[] | select(.type=="job_closed" and .jobId==$j and .reason=="Zakázka se odkládá na jaro.")] | length')" 1
 api poster POST /api/engagements/$E4 '{"action":"accept"}'
 eq "accept on a closed job -> 409" "$CODE" 409
 mk_job "Pata zakazka"; J5=$JOBID
@@ -242,7 +244,7 @@ mk_job "Sesta zakazka"; J6=$JOBID
 eq "w1 busy (accepted J5): sixth job notifies only w2" "$NOTIFIED" 1
 api poster PATCH /api/jobs/$J5 '{"dateFrom":"2099-01-01","dateTo":"2099-01-02"}'
 eq "changing dates with an accepted engagement -> 409" "$CODE" 409
-api poster PATCH /api/jobs/$J5 '{"status":"closed"}'
+api poster PATCH /api/jobs/$J5 '{"status":"closed","reason":"Investor zakázku zrušil."}'
 eq "poster closes fifth job" "$CODE" 200
 api poster PATCH /api/jobs/$J5 '{"status":"closed"}'
 eq "closing an already closed job is idempotent -> 200" "$CODE" 200
@@ -402,6 +404,8 @@ eq "offerer sees the legacy interested user with contact" "$(echo "$BODY" | jq -
 api poster2 POST /api/engagements/$EO '{"action":"accept"}'
 eq "accept on an offer -> 409" "$CODE" 409
 api poster2 POST /api/engagements/$EO '{"action":"decline"}'
+eq "decline without reason -> 400 (D60)" "$CODE/$(echo "$BODY" | jq -r '.fieldErrors.reason != null')" "400/true"
+api poster2 POST /api/engagements/$EO '{"action":"decline","reason":"Termín mi bohužel nesedí."}'
 eq "decline on an offer -> 200" "$CODE" 200
 api poster2 GET /api/jobs/$OFFER/engagements
 eq "declined interest stays in the offerer's list as declined (D43)" "$(echo "$BODY" | jq -r '.engagements | map(.status) | join(",")')" "declined"
@@ -521,7 +525,7 @@ eq "mine=1 carries directInvite: declined listing / pending listing" "$(echo "$B
 api poster PATCH /api/jobs/$DJN '{"visibility":"public"}'
 eq "publish while the invitation waits -> 409" "$CODE/$(echo "$BODY" | jq -r '.error')" "409/Pozvánka ještě čeká na potvrzení."
 api poster GET /api/jobs/$DJN/engagements
-api poster POST /api/engagements/$(echo "$BODY" | jq -r '.engagements[0].id') '{"action":"decline"}'
+api poster POST /api/engagements/$(echo "$BODY" | jq -r '.engagements[0].id') '{"action":"decline","reason":"Zrušeno z důvodu změny termínu."}'
 eq "poster cancels the waiting one (frees the spam cap)" "$CODE" 200
 api poster GET "/api/jobs?mine=1"
 eq "cancelled listing: directInvite withdrawn" "$(echo "$BODY" | jq -r --arg b "$DJN" '.jobs[] | select(.id==$b) | .directInvite.status')" "withdrawn"
@@ -567,7 +571,7 @@ api poster POST /api/jobs "$(direct_body 'Poptavka ke zruseni' "$(dd 6)" "$(dd 6
 DJ3=$(echo "$BODY" | jq -r '.job.id')
 api poster GET /api/jobs/$DJ3/engagements
 CE=$(echo "$BODY" | jq -r '.engagements[0].id')
-api poster POST /api/engagements/$CE '{"action":"decline"}'
+api poster POST /api/engagements/$CE '{"action":"decline","reason":"Poptávku ruším, vyřešeno jinak."}'
 eq "poster cancels his pending invitation" "$CODE" 200
 api poster2 GET /api/invitations
 eq "cancelled invitation stays in O's list as withdrawn by the poster (D43)" "$(echo "$BODY" | jq -r --arg j "$DJ3" '.invitations[] | select(.job.id==$j) | .status + "/" + .endedBy + "/" + (.canReopen | tostring)')" "withdrawn/poster/null"
@@ -586,7 +590,7 @@ api poster POST /api/jobs/$CJ/invite "{\"offerId\":\"$OFFER\"}"
 eq "invite to a public job" "$CODE" 201
 api poster GET /api/jobs/$CJ/engagements
 CEI=$(echo "$BODY" | jq -r '.engagements[0].id')
-api poster POST /api/engagements/$CEI '{"action":"decline"}'
+api poster POST /api/engagements/$CEI '{"action":"decline","reason":"Poptávku zatím stahuji."}'
 eq "poster cancels the invitation" "$CODE" 200
 api poster2 POST /api/jobs/$CJ/respond '{}'
 eq "O responds with Mám zájem after the cancel -> 201" "$CODE" 201
@@ -605,8 +609,10 @@ echo "== D40 worker declined on a regular listing: re-respond -> 409 'Zadavatel 
 mk_inv_job "Zakazka k odmitnuti" "$R_FROM" "$R_TO" '["kámen"]'; RJ=$JOBID
 api w6 POST /api/jobs/$RJ/respond '{}'
 RE=$(echo "$BODY" | jq -r '.engagement.id')
-api poster POST /api/engagements/$RE '{"action":"decline"}'
+api poster POST /api/engagements/$RE '{"action":"decline","reason":"Děkuji za zájem, vybrali jsme jiného kolegu."}'
 eq "poster declines w6" "$CODE" 200
+api w6 GET /api/notifications
+eq "w6 got declined notification with poster reason (D60)" "$(echo "$BODY" | jq -r --arg e "$RE" '[.items[] | select(.type=="declined" and .engagementId==$e and .reason=="Děkuji za zájem, vybrali jsme jiného kolegu.")] | length')" 1
 api w6 POST /api/jobs/$RJ/respond '{}'
 eq "w6 re-respond after decline -> 409 with the text" "$CODE/$(echo "$BODY" | jq -r '.error')" "409/Zadavatel už vybral jinak."
 api w6 GET /api/jobs

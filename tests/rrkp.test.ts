@@ -50,6 +50,8 @@ test('parseDetail: name and permits', () => {
 
 test('nameMatches: diacritics, titles, order, double surname, empty names', () => {
   assert.equal(nameMatches('Abadžieva Čajka, Ak. mal.', 'Cajka', 'Abadzieva'), true);
+  assert.equal(nameMatches('Surma Radomír, Mgr., Ak. mal.', 'Radomír', 'Surma'), true);
+  assert.equal(nameMatches('Surma Radomír, Mgr., Ak. mal.', 'Surma', 'Radomír'), true);
   assert.equal(nameMatches('Novák Jan, Mgr.', 'Jan', 'Novák'), true);
   assert.equal(nameMatches('Novák Jan', 'Novák', 'Jan'), true);
   assert.equal(nameMatches('Nováková-Svobodová Eva', 'Eva', 'Svobodová Nováková'), true);

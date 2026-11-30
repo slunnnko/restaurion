@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { X, ChevronDown, Phone, Mail, Globe, AtSign, Lock, Handshake, ArrowLeft, Briefcase } from 'lucide-react';
+import { X, ChevronDown, Phone, Mail, Globe, AtSign, MessageCircle, Lock, Handshake, ArrowLeft, Briefcase } from 'lucide-react';
 import { ContactInfo } from '@/types/api';
 import { initials } from '@/lib/format';
 
@@ -220,6 +220,9 @@ const contactLinkCls =
 /** Řádek odkazů na kontakty (jen pro přihlášené). Každý odkaz je ikona + popisek. */
 export const ContactLinks: React.FC<{ contact: ContactInfo }> = ({ contact }) => {
   const website = contact.website ? safeHttpUrl(contact.website) : null;
+  const [copied, setCopied] = useState(false);
+  const waHandle = !!contact.whatsapp && contact.whatsapp.startsWith('@');
+  const waDigits = contact.whatsapp && !waHandle ? contact.whatsapp.replace(/\D/g, '') : '';
   return (
     <div className="flex flex-wrap gap-1.5">
       {contact.phone && (
@@ -247,6 +250,31 @@ export const ContactLinks: React.FC<{ contact: ContactInfo }> = ({ contact }) =>
         >
           <AtSign className="w-3.5 h-3.5 shrink-0" />
           <span>Instagram</span>
+        </a>
+      )}
+      {waHandle && (
+        <button
+          type="button"
+          title="Zkopírovat uživatelské jméno"
+          className={`${contactLinkCls} cursor-pointer`}
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(contact.whatsapp ?? '');
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1500);
+            } catch {
+              /* clipboard unavailable: ignore */
+            }
+          }}
+        >
+          <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+          <span>{copied ? 'Zkopírováno' : `WhatsApp ${contact.whatsapp}`}</span>
+        </button>
+      )}
+      {waDigits && (
+        <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noopener noreferrer" className={contactLinkCls}>
+          <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+          <span>WhatsApp</span>
         </a>
       )}
     </div>
@@ -343,8 +371,10 @@ export const PosterByline: React.FC<{
   unverified?: boolean;
   registryName?: string;
   onLicenceClick?: () => void;
+  /** Na kartě v jednom řádku vedle akčního tlačítka: nezlomí řádek a jméno zkrátí výpustkou. */
+  compact?: boolean;
   className?: string;
-}> = ({ name, verified = false, unverified = false, registryName, onLicenceClick, className = '' }) => {
+}> = ({ name, verified = false, unverified = false, registryName, onLicenceClick, compact = false, className = '' }) => {
   const verifiedText = `Nalezeno v rejstříku MK ČR${registryName ? `: ${registryName}` : ''}`;
   const unverifiedText = 'Číslo povolení se nepodařilo ověřit v rejstříku MK ČR';
   const verifiedChip = (
@@ -359,14 +389,21 @@ export const PosterByline: React.FC<{
   );
 
   return (
-    <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 flex-1 ${className}`}>
+    <div className={`flex ${compact ? 'flex-nowrap items-center gap-2' : 'flex-wrap items-center gap-x-2.5 gap-y-1'} min-w-0 flex-1 ${className}`}>
       <span
         aria-hidden="true"
         className="w-9 h-9 rounded-lg shrink-0 flex items-center justify-center bg-[#FEF08A] text-[#111111] border-2 border-[#111111] dark:border-stone-500 text-xs font-extrabold"
       >
         {initials(name)}
       </span>
-      <span className="text-[15px] font-extrabold leading-tight text-[#111111] dark:text-white break-words min-w-0">{name}</span>
+      <span
+        title={compact ? name : undefined}
+        className={`text-sm sm:text-[15px] font-extrabold leading-tight text-[#111111] dark:text-white min-w-0 ${
+          compact ? 'truncate' : 'break-words'
+        }`}
+      >
+        {name}
+      </span>
       {verified &&
         (onLicenceClick ? (
           <button

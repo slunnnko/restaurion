@@ -33,3 +33,15 @@ test('buildDigestHtml: job_removed shows the title and the escaped reason (D46)'
   const html = buildDigestHtml([{ id: '1', type: 'job_removed', title: 'Okna', reason: 'Spam <b>x</b>' }], 'https://x.test');
   assert.match(html, /Správce odstranil váš inzerát<\/b> „Okna“\. Důvod: Spam &lt;b&gt;x&lt;\/b&gt;/);
 });
+
+test('buildDigestHtml: job_closed and declined include escaped poster reason (D60)', () => {
+  const html = buildDigestHtml(
+    [
+      { id: '1', type: 'job_closed', title: 'Štuky', reason: 'Odloženo <na jaro>' },
+      { id: '2', type: 'declined', title: 'Malba', reason: 'Vybrali jsme kolegu z okolí.' },
+    ],
+    'https://x.test'
+  );
+  assert.ok(html.includes('Zakázka byla ukončena</b>: Štuky – Zpráva: Odloženo &lt;na jaro&gt;'));
+  assert.ok(html.includes('Zadavatel vybral jiného řemeslníka</b>: Malba – Zpráva: Vybrali jsme kolegu z okolí.'));
+});

@@ -301,7 +301,7 @@ export interface NotificationItem {
 //   Public. Listed: directory_visible, consent given, name >= 3 chars. Max 200, by name.
 //   contact only for a logged-in viewer. region also matches profiles with region 'Celá ČR' and profiles whose multi-kraj region contains it (D55).
 // PATCH /api/jobs/:id {title?, description?, rewardType?+rewardAmount?+rewardCurrency?+rewardScope? (sent together), dateFrom?, dateTo?, crafts?, region?, city?,
-//                      status?: 'closed'} (owner) → { job }
+//                      status?: 'closed', reason?: string (5..500 chars, required when closing with pending/accepted engagements, D60)} (owner) → { job }
 //   visibility: 'public' (owner, direct → public only, else 409) publishes a direct listing on the board and sends the same
 //   matching notifications as creating a job.
 //   jobType is immutable (400 if sent and different). A closed job is read-only (409). Editing sends NO new
@@ -327,10 +327,10 @@ export interface NotificationItem {
 //                                             only from declined/withdrawn, else 409; job active and not expired, else 409) → status 'pending',
 //                                             ended_by NULL, contacted_at kept; an invitation without contact gets a new respond_by; a direct
 //                                             listing keeps the one-waiting-invitation cap (409). Notification 'reopened' to the other side.
-//                                           | {action: 'accept'|'decline'} (poster, jobs only; 409 on an offer)
-//                                           | {action: 'accept'|'decline'} (the INVITED worker of a poster-initiated engagement, pending,
+//                                           | {action: 'accept'|'decline', reason?: string} (poster, jobs only; 409 on an offer; poster decline requires 5..500 char reason, D60)
+//                                           | {action: 'accept'|'decline', reason?: string} (the INVITED worker of a poster-initiated engagement, pending,
 //                                             not unconfirmed; after respond_by → 409 'Lhůta na potvrzení vypršela. Ozvi se zadavateli.')
-//                                           | {action: 'decline'} (the poster cancels his own pending, NOT contacted invitation → status 'withdrawn';
+//                                           | {action: 'decline', reason: string (5..500 chars, D60)} (the poster cancels his own pending, NOT contacted invitation → status 'withdrawn';
 //                                             contacted → 409 'Použij Nedohodli jsme se.')
 //                                           | {action: 'withdraw', reason?: string (≤ 500)} (interested user)
 //                                           → { engagement: { id, status }, contact?: ContactInfo }
