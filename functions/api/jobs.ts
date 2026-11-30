@@ -13,7 +13,7 @@ import {
 import type { JobRow, JobViewer, PagesContext } from './_shared.ts';
 import { loadBusySlots, notifyJobMatches } from './_lib/data.ts';
 import { fitsOffer, inviteMessage, isUnconfirmed, loadInvitableOffer, newInviteStatements, respondByFrom } from './_lib/invitations.ts';
-import { profileNameMissing, profileNameResponse, validateNewJob, validationResponse } from './_lib/validate.ts';
+import { profileNameMissing, profileNameResponse, rewardColumns, validateNewJob, validationResponse } from './_lib/validate.ts';
 import { countBusyDays } from '../../src/lib/matching.ts';
 import { endedFields } from '../../src/lib/engagementEnd.ts';
 import type { EngagementStatus, MyEngagement, MyInvite } from '../../src/types/api.ts';
@@ -166,12 +166,13 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     }
     const directTo = offer && 'offer' in offer ? offer.offer : null;
 
+    const rewardCols = rewardColumns(values.reward);
     const insertJob = db
       .prepare(
         `INSERT INTO jobs (id, author_id, title, description, job_type, monument_status, monument_name,
            required_crafts_json, region, city, start_date, budget_note, status, date_from, date_to,
-           visibility, direct_to, expires_at, reward_type, reward_amount, reward_currency, reward_scope)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+           visibility, direct_to, expires_at, reward_type, reward_amount, reward_currency, reward_scope, reward_piecework)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
         jobId,
@@ -191,10 +192,11 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         directTo ? 'direct' : 'public',
         directTo ? directTo.authorId : null,
         expiresAt,
-        values.reward.type,
+        rewardCols.type,
         values.reward.amount,
         values.reward.currency,
-        values.reward.scope
+        values.reward.scope,
+        rewardCols.piecework
       );
 
     let notified = 0;

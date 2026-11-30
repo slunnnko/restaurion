@@ -11,6 +11,7 @@ Provenance tags: `[measured <date>: <how>]`, `[inferred]`, `[decided by <who>]`.
 | :--- | :--- |
 | Branch | `mvp-core`, pushed. PR [#1](https://github.com/slunnnko/restaurion/pull/1) into `main` is open and mergeable. `[measured 2026-11-11: gh pr view 1]` |
 | Production | https://restaurion.pages.dev = Pages deployment `6bad1bdc`, built from commit `7a3316f` on `mvp-core`: D52 (registry name match without titles, titles stripped from profile names, red check results, orange flag for a failed check) and D53 (back-to-board button with the board icon and label) on top of D43–D51. No D1 change. Smoke test: `/`, `/api/jobs`, `/api/directory`, `/api/auth/me` 200, `/api/profile` 401, the D52 page chunk is served. Not yet clicked through in a browser. `[measured 2026-11-13]` |
+| D54–D57 | In branch `lucka-feedback`, not deployed; migration 0018 must run on remote D1 (backup first) before the Pages deploy. |
 | D52, D53 | Deployed 2026-11-13 (`6bad1bdc`), no D1 change. Tests at `7a3316f`: `npm test` 114/114, `scripts/e2e-local.sh` ALL PASS, tsc clean. Existing profiles keep their stored names; the matcher strips titles, a re-check (`Zkontrolovat znovu` or the nightly cron) updates the result. `[decided by owner 2026-11-13]` |
 | D51 | Deployed 2026-11-13 (`88948077`), no D1 change. Tests at `8d0311c`: `npm test` 111/111, `scripts/e2e-local.sh` ALL PASS, tsc and build clean. `[decided by owner 2026-11-13]` |
 | D37 | Deployed 2026-11-12 (`aa03d38c`). `[decided by owner 2026-11-12]` |

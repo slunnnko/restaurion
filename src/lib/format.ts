@@ -60,13 +60,13 @@ const amountFmt = new Intl.NumberFormat('cs-CZ');
 
 /** Jediná implementace textu odměny (karta i budget_note na serveru): „25 000 Kč za celou práci“, „450 €/hod“, „Dohodou“. */
 export function formatRewardText(
-  type: 'negotiable' | 'hourly' | 'fixed',
+  type: 'negotiable' | 'hourly' | 'piecework' | 'fixed',
   amount: number | null | undefined,
   currency: 'CZK' | 'EUR' | null | undefined,
 ): string {
   if (type === 'negotiable' || amount === null || amount === undefined) return 'Dohodou';
   const unit = currency === 'EUR' ? '€' : 'Kč';
-  return `${amountFmt.format(amount)} ${unit}${type === 'hourly' ? '/hod' : ' za celou práci'}`;
+  return `${amountFmt.format(amount)} ${unit}${type === 'hourly' ? '/hod' : type === 'piecework' ? ' úkolově' : ' za celou práci'}`;
 }
 
 /** Odměna pro kartu: řádek se sumou a případný rozsah. Staré řádky bez `reward` ukážou budgetNote. */

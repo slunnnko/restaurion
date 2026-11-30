@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { MvpJobType, MvpMonumentStatus, PublicJob, RewardCurrency, RewardType } from '@/types/api';
+import { MvpJobType, MvpMonumentStatus, PublicJob, RewardType } from '@/types/api';
 import { api, ApiError } from '@/lib/api';
 import { CRAFT_CATEGORIES, toCraftIds } from '@/lib/crafts';
 import { REGIONS } from '@/lib/regions';
@@ -51,6 +51,7 @@ const JOB_TYPES: { id: MvpJobType; label: string; hint: string }[] = [
 const REWARD_TYPES: { id: RewardType; label: string }[] = [
   { id: 'negotiable', label: 'Dohodou' },
   { id: 'hourly', label: 'Hodinová sazba' },
+  { id: 'piecework', label: 'Úkolově' },
   { id: 'fixed', label: 'Za celou práci' },
 ];
 
@@ -89,7 +90,6 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
       : null;
   const [rewardType, setRewardType] = useState<RewardType | null>(legacyNote ? null : (editJob?.reward?.type ?? 'negotiable'));
   const [rewardAmount, setRewardAmount] = useState(editJob?.reward?.amount !== undefined ? String(editJob.reward.amount) : '');
-  const [rewardCurrency, setRewardCurrency] = useState<RewardCurrency>(editJob?.reward?.currency ?? 'CZK');
   const [rewardScope, setRewardScope] = useState(editJob?.reward?.scope ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -210,7 +210,7 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
       : {
           rewardType,
           rewardAmount: rewardAmount.trim() === '' ? undefined : Number(rewardAmount),
-          rewardCurrency,
+          rewardCurrency: 'CZK',
           rewardScope: rewardScope.trim(),
         };
 
@@ -241,7 +241,7 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
           rewardType !== (orig?.type ?? 'negotiable') ||
           (rewardType !== 'negotiable' &&
             (Number(rewardAmount) !== orig?.amount ||
-              rewardCurrency !== (orig?.currency ?? 'CZK') ||
+              (orig?.currency ?? 'CZK') !== 'CZK' ||
               rewardScope.trim() !== (orig?.scope ?? ''))));
         if (rewardChanged) Object.assign(body, rewardBody());
         if (Object.keys(body).length > 0) {
@@ -451,7 +451,7 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
+          <div className="min-w-0">
             <label htmlFor="job-from" className={labelCls}>
               {isOffer ? 'Volno od *' : 'Termín od *'}
             </label>
@@ -467,7 +467,7 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
             />
             <FieldError message={fieldErrors.dateFrom} />
           </div>
-          <div>
+          <div className="min-w-0">
             <label htmlFor="job-to" className={labelCls}>
               {isOffer ? 'Volno do *' : 'Termín do *'}
             </label>
@@ -536,10 +536,14 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
           <FieldError message={fieldErrors.rewardType} />
           {rewardType !== null && rewardType !== 'negotiable' && (
             <div className="mt-3 space-y-3.5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
                 <div>
                   <label htmlFor="job-reward-amount" className={labelCls}>
-                    {rewardType === 'hourly' ? 'Částka za hodinu *' : 'Částka za celou práci *'}
+                    {rewardType === 'hourly'
+                      ? 'Částka za hodinu (Kč) *'
+                      : rewardType === 'piecework'
+                        ? 'Částka za jednotku / úkol (Kč) *'
+                        : 'Částka za celou práci (Kč) *'}
                   </label>
                   <input
                     id="job-reward-amount"
@@ -555,32 +559,22 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
                   />
                   <FieldError message={fieldErrors.rewardAmount} />
                 </div>
-                <div>
-                  <label htmlFor="job-reward-currency" className={labelCls}>
-                    Měna
-                  </label>
-                  <SelectBox
-                    id="job-reward-currency"
-                    value={rewardCurrency}
-                    onChange={(e) => setRewardCurrency(e.target.value as RewardCurrency)}
-                  >
-                    <option value="CZK">Kč (CZK)</option>
-                    <option value="EUR">€ (EUR)</option>
-                  </SelectBox>
-                  <FieldError message={fieldErrors.rewardCurrency} />
-                </div>
               </div>
               <div>
                 <label htmlFor="job-reward-scope" className={labelCls}>
-                  {rewardType === 'fixed' ? 'Co se za odměnu očekává *' : 'Co se za odměnu očekává (nepovinné)'}
+                  {rewardType === 'piecework'
+                    ? 'Za co se platí (jednotka, rozsah) *'
+                    : rewardType === 'fixed'
+                      ? 'Co se za odměnu očekává *'
+                      : 'Co se za odměnu očekává (nepovinné)'}
                 </label>
                 <textarea
                   id="job-reward-scope"
                   rows={4}
-                  required={rewardType === 'fixed'}
-                  minLength={rewardType === 'fixed' ? 20 : undefined}
+                  required={rewardType === 'fixed' || rewardType === 'piecework'}
+                  minLength={rewardType === 'fixed' || rewardType === 'piecework' ? 20 : undefined}
                   maxLength={1000}
-                  placeholder="rozsah, množství, výstup, materiál ano/ne"
+                  placeholder={rewardType === 'piecework' ? 'např. za 1 m² zlacení, materiál ano/ne' : 'rozsah, množství, výstup, materiál ano/ne'}
                   value={rewardScope}
                   onChange={(e) => setRewardScope(e.target.value)}
                   className={textareaCls}

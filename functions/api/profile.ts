@@ -1,9 +1,9 @@
 import { badJson, jsonResponse, loadOwnProfile, noDb, rateLimit, readJson, requireUser } from './_shared.ts';
 import type { PagesContext } from './_shared.ts';
 import { stripTitles } from '../../src/lib/names.ts';
+import { PROFILE_REGIONS } from '../../src/lib/regions.ts';
 import {
-  groupLicenceError,
-  isDirectoryGroup,
+  deriveDirectoryGroup,
   isHttpUrl,
   isThemePreference,
   normalizeFacebook,
@@ -88,7 +88,14 @@ export async function onRequestPut(context: PagesContext): Promise<Response> {
   }
   if ('region' in body) {
     const region = str(body.region);
-    if (region.length > 60) errors.region = 'Kraj může mít nejvýše 60 znaků.';
+    // D55: one or more kraje joined by ", ", or "Celá ČR" alone.
+    const parts = region === '' ? [] : region.split(', ');
+    const valid =
+      region.length <= 400 &&
+      parts.every((p) => PROFILE_REGIONS.includes(p)) &&
+      new Set(parts).size === parts.length &&
+      !(parts.includes('Celá ČR') && parts.length > 1);
+    if (!valid) errors.region = 'Vyber kraje ze seznamu.';
     set('region', region);
   }
   if ('crafts' in body) {
@@ -127,19 +134,6 @@ export async function onRequestPut(context: PagesContext): Promise<Response> {
     if (fbNorm === null) errors.facebook = 'Zadejte odkaz na Facebook (https://facebook.com/…).';
     set('facebook', fbNorm || null);
   }
-  if ('group' in body && !isDirectoryGroup(body.group)) errors.group = 'Vyberte, kdo jsi.';
-  if ('group' in body || 'licenceNumber' in body) {
-    // 'licensed' needs a licence number: judge the values this request leaves behind.
-    const stored = await db
-      .prepare(`SELECT directory_group, licence_number FROM profiles WHERE id = ?`)
-      .bind(auth.userId)
-      .first<{ directory_group: string; licence_number: string | null }>();
-    const group = isDirectoryGroup(body.group) ? body.group : stored?.directory_group ?? 'unlicensed';
-    const licence = 'licenceNumber' in body ? str(body.licenceNumber) : stored?.licence_number;
-    const problem = groupLicenceError(group, licence);
-    if (problem && !errors.group && !errors.licenceNumber) errors.licenceNumber = problem;
-    if (isDirectoryGroup(body.group)) set('directory_group', body.group);
-  }
   for (const [key, col] of [
     ['emailDigest', 'email_digest'],
     ['acceptingJobs', 'accepting_jobs'],
@@ -155,6 +149,20 @@ export async function onRequestPut(context: PagesContext): Promise<Response> {
     else set('theme_preference', body.themePreference);
   }
   if (Object.keys(errors).length > 0) return validationResponse(errors);
+
+  // D55: the directory group is derived from the values this request leaves behind (body.group is ignored).
+  {
+    const stored = await db
+      .prepare(`SELECT licence_number, company_name FROM profiles WHERE id = ?`)
+      .bind(auth.userId)
+      .first<{ licence_number: string | null; company_name: string | null }>();
+    const pickBind = (col: string, fallback: string | null | undefined) =>
+      sets.includes(`${col} = ?`) ? (binds[sets.indexOf(`${col} = ?`)] as string | null) : fallback;
+    set(
+      'directory_group',
+      deriveDirectoryGroup(pickBind('licence_number', stored?.licence_number), pickBind('company_name', stored?.company_name)),
+    );
+  }
 
   // D49: a changed licence number, or a changed name while a number is set, invalidates the verification.
   let recheck = false;

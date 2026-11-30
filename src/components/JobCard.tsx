@@ -151,7 +151,7 @@ export const JobCard: React.FC<JobCardProps> = ({
     <button
       type="button"
       onClick={() => onRespond(job)}
-      className="inline-flex items-center justify-center gap-1.5 w-full min-h-12 px-4 py-2 rounded-xl text-sm sm:text-base font-extrabold text-[#111111] bg-[#FEF08A] hover:bg-[#FDE047] border-2 border-[#111111] shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_#111111] active:scale-95 transition-all cursor-pointer"
+      className="inline-flex items-center justify-center gap-1.5 shrink-0 min-h-12 px-4 py-2 rounded-xl text-sm sm:text-base font-extrabold text-[#111111] bg-[#FEF08A] hover:bg-[#FDE047] border-2 border-[#111111] shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_#111111] active:scale-95 transition-all cursor-pointer"
     >
       <span>{primaryLabel}</span>
       <ArrowRight className="w-3.5 h-3.5" />
@@ -202,6 +202,11 @@ export const JobCard: React.FC<JobCardProps> = ({
     </div>
   ) : null;
 
+  // F3: jméno zadavatele je dole vlevo, u tlačítka „Mám zájem“ (nebo pod blokem akcí).
+  const byline = (
+    <PosterByline name={job.poster.name} verified={job.poster.licenceVerified === true} unverified={job.poster.licenceUnverified === true} registryName={job.poster.licenceRegistryName} />
+  );
+
   const labelFor = (id: string) => CRAFT_CATEGORIES.find((c) => c.id === id)?.label ?? id;
 
   return (
@@ -218,7 +223,9 @@ export const JobCard: React.FC<JobCardProps> = ({
       }`}
     >
       <div>
-        <div className={`h-2.5 w-full rounded-t-[14px] border-b-2 border-[#111111] dark:border-stone-500 ${info.topStripClass}`} />
+        {!job.imageUrl && (
+          <div className={`h-2.5 w-full rounded-t-[14px] border-b-2 border-[#111111] dark:border-stone-500 ${info.topStripClass}`} />
+        )}
         {job.imageUrl && (
           <button
             type="button"
@@ -231,7 +238,7 @@ export const JobCard: React.FC<JobCardProps> = ({
               src={job.imageUrl}
               alt={job.title}
               loading="lazy"
-              className="aspect-[16/9] w-full object-cover border-b-2 border-[#111111] dark:border-stone-500 bg-stone-200 dark:bg-[#252834]"
+              className="aspect-[16/9] w-full object-cover rounded-t-[14px] border-b-2 border-[#111111] dark:border-stone-500 bg-stone-200 dark:bg-[#252834]"
             />
             {photoCount > 1 && (
               <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border-2 border-[#111111] bg-[#FFFDF7] text-[#111111] text-[11px] font-extrabold shadow-[2px_2px_0px_#111111]">
@@ -242,14 +249,13 @@ export const JobCard: React.FC<JobCardProps> = ({
         )}
 
         <div className="p-5 pb-0 flex flex-col gap-3">
-          <div className="flex items-start justify-between gap-2">
-            <PosterByline name={job.poster.name} verified={job.poster.licenceVerified === true} unverified={job.poster.licenceUnverified === true} registryName={job.poster.licenceRegistryName} />
-            {actions.length > 0 && (
+          {actions.length > 0 && (
+            <div className="flex items-start justify-end gap-2">
               <div className="shrink-0">
                 <ActionMenu triggerIcon={Pencil} triggerLabel="Upravit inzerát" actions={actions} />
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           <div className="flex items-start gap-3">
             <IconTip text={info.label} className="mt-0.5">
@@ -446,7 +452,6 @@ export const JobCard: React.FC<JobCardProps> = ({
                 </ul>
               </div>
             )}
-            {primaryButton}
           </div>
         ) : engStatus === 'pending' || engStatus === 'accepted' ? (
           <div>
@@ -481,10 +486,16 @@ export const JobCard: React.FC<JobCardProps> = ({
             )}
           </div>
         ) : (
-          <div>
-            {endedBlock}
+          endedBlock
+        )}
+
+        {primaryButton ? (
+          <div className="flex items-center gap-3 mt-3">
+            <div className="flex-1 min-w-0">{byline}</div>
             {primaryButton}
           </div>
+        ) : (
+          <div className="mt-3">{byline}</div>
         )}
       </div>
       {detail && (

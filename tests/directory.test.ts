@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  groupLicenceError,
+  deriveDirectoryGroup,
   isDirectoryGroup,
   isHttpUrl,
   normalizeFacebook,
@@ -114,13 +114,13 @@ test('directory group: only firm, licensed, unlicensed', () => {
   assert.equal(isDirectoryGroup(undefined), false);
 });
 
-test('group licensed needs a licence number', () => {
-  assert.notEqual(groupLicenceError('licensed', ''), null);
-  assert.notEqual(groupLicenceError('licensed', null), null);
-  assert.notEqual(groupLicenceError('licensed', '   '), null);
-  assert.equal(groupLicenceError('licensed', 'MK-100'), null);
-  assert.equal(groupLicenceError('firm', ''), null);
-  assert.equal(groupLicenceError('unlicensed', undefined), null);
+test('deriveDirectoryGroup: licence wins over company, blank values count as empty', () => {
+  assert.equal(deriveDirectoryGroup('MK-100', 'Kámen s.r.o.'), 'licensed');
+  assert.equal(deriveDirectoryGroup('MK-100', ''), 'licensed');
+  assert.equal(deriveDirectoryGroup('', 'Kámen s.r.o.'), 'firm');
+  assert.equal(deriveDirectoryGroup('   ', ' Kámen '), 'firm');
+  assert.equal(deriveDirectoryGroup('', ''), 'unlicensed');
+  assert.equal(deriveDirectoryGroup(null, undefined), 'unlicensed');
 });
 
 const row: ProfileRow = {

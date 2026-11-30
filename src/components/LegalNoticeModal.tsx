@@ -66,7 +66,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
 
           <div>
             <h3 className="font-serif font-bold text-base text-[#111111] dark:text-white mb-1">
-              2. Pravidla hry pro uživatele
+              2. Pravidla pro uživatele
             </h3>
             <div className="space-y-2 text-stone-700 dark:text-stone-300">
               <div className="flex items-start gap-2">
@@ -107,7 +107,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
               5. Osobní údaje
             </h3>
             <p>
-              Tvé kontakty (e-mail, telefon, web, Instagram, WhatsApp, Facebook) vidí každý přihlášený uživatel, nikdy anonymní návštěvník. Profil s tvým jménem, obory a zkušenostmi je zveřejněný v Adresáři, dokud to v profilu nevypneš. Termíny nedostupnosti a obsazené dny nevidí nikdo jiný. Smazání účtu zajistíme na vyžádání e-mailem.
+              Tvé kontakty (e-mail, telefon, web, Instagram) vidí každý přihlášený uživatel, nikdy anonymní návštěvník. Profil s tvým jménem, obory a zkušenostmi je zveřejněný v Adresáři, dokud to v profilu nevypneš. Termíny nedostupnosti a obsazené dny nevidí nikdo jiný. Smazání účtu zajistíme na vyžádání e-mailem.
             </p>
           </div>
 

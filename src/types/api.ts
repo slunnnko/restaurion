@@ -8,7 +8,7 @@
 export type MvpJobType = 'subcontract_needed' | 'guarantor_needed' | 'craftsman_available';
 export type DirectoryGroup = 'firm' | 'licensed' | 'unlicensed';
 export type MvpMonumentStatus = 'cultural_monument' | 'national_monument' | 'historic_unregistered' | 'craft_work';
-export type RewardType = 'negotiable' | 'hourly' | 'fixed';
+export type RewardType = 'negotiable' | 'hourly' | 'piecework' | 'fixed';
 export type RewardCurrency = 'CZK' | 'EUR';
 export type EngagementStatus = 'pending' | 'accepted' | 'declined' | 'withdrawn';
 export type NotificationType =
@@ -34,7 +34,7 @@ export interface PublicPerson {
   id: string;
   name: string;
   group: DirectoryGroup;
-  region: string;
+  region: string; // D55: one or more kraje joined by ", " (REGIONS order), or "Celá ČR" alone
   crafts: string[]; // craft category ids from src/lib/crafts.ts
   experienceText: string;
   licenceNumber?: string; // self-declared; checked automatically against the MK ČR registry (D49)
@@ -168,7 +168,7 @@ export interface OwnProfile extends PublicPerson {
   /** Own theme choice (profiles.theme_preference); 'system' follows the OS. Never in a public mapping. */
   themePreference: ThemePreference;
   phone?: string;
-  region: string;
+  region: string; // D55: kraje joined by ", " or "Celá ČR"
   emailDigest: boolean;
   acceptingJobs: boolean;
   directoryVisible: boolean;
@@ -274,14 +274,15 @@ export interface NotificationItem {
 //   matching notifications, and an invitation (engagement initiated_by 'poster', respond_by = today + 3) plus an 'invited'
 //   notification are created in the same db.batch. Only jobs (not offers); the offer must be active, not mine, and
 //   `offerFitsJob` must hold (else 409). Response: notified 0.
-//   Reward: rewardType 'negotiable' (default) | 'hourly' | 'fixed'. hourly/fixed need rewardAmount (integer
-//   1..10 000 000) and rewardCurrency 'CZK' (default) | 'EUR'; fixed needs rewardScope (20..1000 chars), optional
-//   for hourly. negotiable ignores the rest. budgetNote is derived server-side ("450 Kč/hod", "Dohodou").
+//   Reward: rewardType 'negotiable' (default) | 'hourly' | 'piecework' | 'fixed'. hourly/piecework/fixed need rewardAmount (integer
+//   1..10 000 000) and rewardCurrency 'CZK' (default) | 'EUR' (the web form always sends CZK, D56); fixed and piecework need
+//   rewardScope (20..1000 chars), optional for hourly. negotiable ignores the rest. 'piecework' is stored as reward_type 'fixed'
+//   + reward_piecework 1 and read back as 'piecework'. budgetNote is derived server-side ("450 Kč/hod", "800 Kč úkolově", "Dohodou").
 //   Offers (craftsman_available): dates mean "free from / to", no matching notifications (notified 0),
 //   monumentStatus is ignored.
 // GET  /api/directory?group=&craft=&region=&q= → { entries: DirectoryEntry[], total: number }
 //   Public. Listed: directory_visible, consent given, name >= 3 chars. Max 200, by name.
-//   contact only for a logged-in viewer. region also matches profiles with region 'Celá ČR'.
+//   contact only for a logged-in viewer. region also matches profiles with region 'Celá ČR' and profiles whose multi-kraj region contains it (D55).
 // PATCH /api/jobs/:id {title?, description?, rewardType?+rewardAmount?+rewardCurrency?+rewardScope? (sent together), dateFrom?, dateTo?, crafts?, region?, city?,
 //                      status?: 'closed'} (owner) → { job }
 //   visibility: 'public' (owner, direct → public only, else 409) publishes a direct listing on the board and sends the same
@@ -320,10 +321,11 @@ export interface NotificationItem {
 //   Invitation notifications: 'invite_accepted' / 'invite_declined' (to the poster), 'invite_cancelled' (to the worker).
 // GET  /api/profile                         → { profile: OwnProfile } (session only, own profile)
 // PUT  /api/profile {firstName?, lastName?, companyName? (optional, shown instead of the name), phone? (normalized to '+420 777 111 222', else 400; legacy `name` is split at the first space), region?, crafts?, experienceText?, portfolioUrl?, licenceNumber?,
-//                    emailDigest?, acceptingJobs?, group?, directoryVisible?, instagram?, whatsapp? (digits or '@username', stored normalized), facebook?,
+//                    emailDigest?, acceptingJobs?, directoryVisible?, instagram?, whatsapp? (digits or '@username', stored normalized), facebook?,
 //                    themePreference? ('system'|'light'|'dark', else 400 fieldErrors.themePreference)}
 //                                           → { profile: OwnProfile }
-//   group 'licensed' requires a licence number. A changed licence number (or name while a number is set) resets the verification and
+//   region: kraje from PROFILE_REGIONS joined by ", " ('Celá ČR' only alone), else 400 "Vyber kraje ze seznamu.". `group` is ignored: the directory
+//   group is derived on every save (licence number → licensed, else company name → firm, else unlicensed, D55). A changed licence number (or name while a number is set) resets the verification and
 //   re-checks it in the registry (D49); a failing check never fails the save → OwnProfile.licenceCheck.
 // POST /api/profile/licence-check           → { profile: OwnProfile } re-checks the saved number in the MK ČR registry (D49); no saved number 400;
 //                                           429 after 5 per hour; 401 without session. 'unavailable' keeps an earlier verification.

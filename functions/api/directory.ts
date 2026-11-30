@@ -39,7 +39,8 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
       binds.push(group);
     }
     if (region && region !== 'Všechny regiony' && region !== 'Celá ČR') {
-      where.push(`(region = ? OR region = 'Celá ČR')`);
+      // D55: a profile can hold several kraje joined by ", ".
+      where.push(`(region = 'Celá ČR' OR instr(', ' || region || ', ', ', ' || ? || ', ') > 0)`);
       binds.push(region);
     }
     const rows = await db

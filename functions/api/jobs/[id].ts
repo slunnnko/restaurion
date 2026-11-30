@@ -22,6 +22,7 @@ import {
   validCraftIds,
   validateDateRange,
   validateReward,
+  rewardColumns,
   validationResponse,
 } from '../_lib/validate.ts';
 import type { FieldErrors } from '../_lib/validate.ts';
@@ -82,13 +83,14 @@ export async function onRequestPatch(context: PagesContext): Promise<Response> {
   } else if ('rewardType' in body) {
     // The four reward fields are always sent together; budget_note is derived from them.
     const reward = validateReward(body, errors);
-    sets.push('budget_note = ?', 'reward_type = ?', 'reward_amount = ?', 'reward_currency = ?', 'reward_scope = ?');
-    binds.push(formatBudgetNote(reward), reward.type, reward.amount, reward.currency, reward.scope);
+    const cols = rewardColumns(reward);
+    sets.push('budget_note = ?', 'reward_type = ?', 'reward_amount = ?', 'reward_currency = ?', 'reward_scope = ?', 'reward_piecework = ?');
+    binds.push(formatBudgetNote(reward), cols.type, reward.amount, reward.currency, reward.scope, cols.piecework);
   } else if ('budgetNote' in body) {
     // Legacy clients: free text, reward columns reset so the text keeps showing.
     const budgetNote = str(body.budgetNote) || 'Dle dohody';
     if (budgetNote.length > 120) errors.budgetNote = 'Odměna může mít nejvýše 120 znaků.';
-    sets.push('budget_note = ?', 'reward_type = NULL', 'reward_amount = NULL', 'reward_currency = NULL', 'reward_scope = NULL');
+    sets.push('budget_note = ?', 'reward_type = NULL', 'reward_amount = NULL', 'reward_currency = NULL', 'reward_scope = NULL', 'reward_piecework = 0');
     binds.push(budgetNote);
   }
   if ('crafts' in body) {

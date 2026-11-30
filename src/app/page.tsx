@@ -89,27 +89,68 @@ export default function Home() {
       /* localStorage nedostupný */
     }
   }, []);
+  // D57: přepínač v hlavičce; nepřihlášený má volbu jen v localStorage.
+  const [isDark, setIsDark] = useState(false);
+  const syncDark = () => setIsDark(document.documentElement.classList.contains('dark'));
   useEffect(() => {
     if (!authLoaded) return;
-    let pref: ThemePreference | null = themePref;
+    const currentPref = (): ThemePreference | null => {
+      if (themePref) return themePref;
+      try {
+        const stored = localStorage.getItem(THEME_PREF_KEY);
+        return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : null;
+      } catch {
+        return null;
+      }
+    };
     try {
       if (themePref) localStorage.setItem(THEME_PREF_KEY, themePref);
-      else if (meFailed.current) pref = (localStorage.getItem(THEME_PREF_KEY) as ThemePreference | null) ?? null;
-      else localStorage.removeItem(THEME_PREF_KEY);
     } catch {
       /* localStorage nedostupný */
     }
-    applyTheme(pref);
+    applyTheme(currentPref());
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    syncDark();
     let mq: MediaQueryList | null = null;
     try {
       mq = window.matchMedia('(prefers-color-scheme: light)');
     } catch {
       return;
     }
-    const onChange = () => applyTheme(pref);
+    const onChange = () => {
+      applyTheme(currentPref());
+      syncDark();
+    };
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, [themePref, authLoaded]);
+
+  const [themeBusy, setThemeBusy] = useState(false);
+  const toggleTheme = async () => {
+    if (themeBusy) return;
+    const next: ThemePreference = isDark ? 'light' : 'dark';
+    const prev = user?.themePreference ?? null;
+    applyTheme(next);
+    syncDark();
+    if (!user) {
+      try {
+        localStorage.setItem(THEME_PREF_KEY, next);
+      } catch {
+        /* localStorage nedostupný */
+      }
+      return;
+    }
+    setThemeBusy(true);
+    try {
+      const data = await api<{ profile: OwnProfile }>('/api/profile', { method: 'PUT', body: { themePreference: next } });
+      setUser(data.profile);
+    } catch {
+      applyTheme(prev);
+      syncDark();
+    } finally {
+      setThemeBusy(false);
+    }
+  };
 
   const loadJobs = useCallback(async () => {
     setJobsError('');
@@ -397,6 +438,8 @@ export default function Home() {
         directoryActive={view === 'board' && tab === 'directory'}
         onOpenProfile={() => setView((v) => (v === 'profile' ? 'board' : 'profile'))}
         onLogin={() => setIsLoginOpen(true)}
+        isDark={isDark}
+        onToggleTheme={() => void toggleTheme()}
       />
 
       {view === 'profile' && user ? (
@@ -436,7 +479,7 @@ export default function Home() {
                   </p>
                 )}
 
-                <div className="flex flex-wrap items-center justify-start gap-3 sm:gap-4 pt-1 text-xs sm:text-sm font-extrabold text-[#111111] dark:text-white">
+                <div className="flex flex-col items-start gap-2 sm:gap-2.5 pt-1 text-xs sm:text-sm font-extrabold text-[#111111] dark:text-white">
                   {[
                     'Poptávky subdodávek a zaštítění',
                     'Ověřování licencí MK ČR',
@@ -576,11 +619,20 @@ export default function Home() {
               <p className="text-sm font-bold text-stone-600 dark:text-stone-400 py-8 text-center">Načítám inzeráty…</p>
             ) : filteredJobs.length > 0 ? (
               <>
-                <div className="text-xs text-stone-700 dark:text-stone-300 font-bold mb-4 px-1">
-                  Nalezeno <strong className="text-[#111111] dark:text-white font-extrabold">{filteredJobs.length}</strong>{' '}
-                  {isOffersTab
-                    ? plural(filteredJobs.length, 'nabídka', 'nabídky', 'nabídek')
-                    : plural(filteredJobs.length, 'zakázka', 'zakázky', 'zakázek')}
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-700 dark:text-stone-300 font-bold mb-4 px-1">
+                  <span>
+                    Nalezeno <strong className="text-[#111111] dark:text-white font-extrabold">{filteredJobs.length}</strong>{' '}
+                    {isOffersTab
+                      ? plural(filteredJobs.length, 'nabídka', 'nabídky', 'nabídek')
+                      : plural(filteredJobs.length, 'zakázka', 'zakázky', 'zakázek')}
+                  </span>
+                  <span
+                    title="Čísla povolení se automaticky ověřují v Rejstříku restaurátorů MK ČR"
+                    className="inline-flex items-center gap-1.5 text-emerald-800 dark:text-emerald-400 font-extrabold"
+                  >
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 border border-[#111111]" />
+                    Reálné ověření licencí MK ČR aktivní
+                  </span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {filteredJobs.map((job) => (

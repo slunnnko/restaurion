@@ -5,7 +5,7 @@ import { HammerLogo } from './HammerLogo';
 import { OwnProfile } from '@/types/api';
 import { initials, unreadLabel } from '@/lib/format';
 import { UnreadBadge } from './ui';
-import { LogIn, Camera, BookUser, UserRound } from 'lucide-react';
+import { LogIn, Camera, BookUser, UserRound, Moon, Sun } from 'lucide-react';
 
 interface HeaderProps {
   user: OwnProfile | null;
@@ -15,6 +15,9 @@ interface HeaderProps {
   directoryActive: boolean;
   onOpenProfile: () => void;
   onLogin: () => void;
+  /** D57: aktuální vzhled a přepnutí na opačný. */
+  isDark: boolean;
+  onToggleTheme: () => void;
 }
 
 const shadowSm = 'shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000]';
@@ -29,6 +32,8 @@ export const Header: React.FC<HeaderProps> = ({
   directoryActive,
   onOpenProfile,
   onLogin,
+  isDark,
+  onToggleTheme,
 }) => {
   // D36: přihlášený má Adresář v menu, které se otevře najetím myší (nebo klávesnicí) na profil.
   // Klik / ťuknutí vede rovnou na profil; na dotyku je Adresář v profilu vedle „Zpět na nástěnku“.
@@ -72,6 +77,16 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2.5">
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              title={isDark ? 'Přepnout na světlý vzhled' : 'Přepnout na tmavý vzhled'}
+              aria-label={isDark ? 'Přepnout na světlý vzhled' : 'Přepnout na tmavý vzhled'}
+              className={`${btnBase} !px-2.5 sm:!px-4 bg-[#FFFDF7] dark:bg-[#262933] hover:bg-[#FEF08A] dark:hover:bg-[#323644] text-[#111111] dark:text-white`}
+            >
+              {isDark ? <Sun className="w-4 h-4 shrink-0" /> : <Moon className="w-4 h-4 shrink-0" />}
+              <span className="hidden sm:inline">{isDark ? 'Světlý' : 'Tmavý'}</span>
+            </button>
             {user ? (
               <div
                 className="relative hidden md:block"

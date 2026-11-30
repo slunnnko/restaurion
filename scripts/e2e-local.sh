@@ -19,7 +19,7 @@ d1() { npx wrangler d1 execute restaurion-db --local "$@" 2>&1; }
 
 echo "== reset local D1 and apply migrations"
 rm -rf .wrangler/state
-for f in migrations/000[1-9]_*.sql migrations/0010_*.sql migrations/0011_*.sql migrations/0012_*.sql migrations/0013_*.sql migrations/0014_*.sql migrations/0015_*.sql migrations/0016_*.sql migrations/0017_*.sql; do
+for f in migrations/000[1-9]_*.sql migrations/0010_*.sql migrations/0011_*.sql migrations/0012_*.sql migrations/0013_*.sql migrations/0014_*.sql migrations/0015_*.sql migrations/0016_*.sql migrations/0017_*.sql migrations/0018_*.sql; do
   out=$(d1 --file="$f") || true
   echo "$out" | grep -q "ERROR" && { echo "migration $f FAILED"; echo "$out" | head -5; exit 2; }
 done
@@ -322,16 +322,17 @@ d1 --command "DELETE FROM rate_limit_events" >/dev/null
 api w6 PUT /api/profile '{"licenceNumber":""}'
 eq "clearing the number clears licenceCheck" "$CODE/$(echo "$BODY" | jq -r '.profile.licenceCheck == null')" "200/true"
 
+# D55: the directory group is derived (licence number -> licensed, else company name -> firm, else unlicensed); body.group is ignored.
 api w6 PUT /api/profile '{"group":"licensed"}'
-eq "group licensed without a licence number -> 400" "$CODE/$(echo "$BODY" | jq -r '.fieldErrors.licenceNumber != null')" "400/true"
+eq "client-sent group is ignored (no licence, no company -> unlicensed)" "$CODE/$(echo "$BODY" | jq -r '.profile.group')" "200/unlicensed"
 api w6 PUT /api/profile '{"group":"nonsense"}'
-eq "unknown group -> 400" "$CODE/$(echo "$BODY" | jq -r '.fieldErrors.group != null')" "400/true"
-api w1 PUT /api/profile '{"group":"licensed","licenceNumber":"MK-100"}'
+eq "unknown group is ignored, not an error" "$CODE/$(echo "$BODY" | jq -r '.profile.group')" "200/unlicensed"
+api w1 PUT /api/profile '{"licenceNumber":"MK-100"}'
 eq "w1 (with a licence number) becomes licensed" "$CODE/$(echo "$BODY" | jq -r '.profile.group')" "200/licensed"
-api w2 PUT /api/profile '{"group":"licensed","licenceNumber":"MK-300"}'
-eq "w2 licensed with a number in the same request" "$CODE" 200
-api w3 PUT /api/profile '{"group":"firm"}'
-eq "w3 becomes a firm" "$CODE/$(echo "$BODY" | jq -r '.profile.group')" "200/firm"
+api w2 PUT /api/profile '{"licenceNumber":"MK-300"}'
+eq "w2 becomes licensed" "$CODE/$(echo "$BODY" | jq -r '.profile.group')" "200/licensed"
+api w3 PUT /api/profile '{"companyName":"Worker Tri"}'
+eq "w3 becomes a firm (company name, no licence)" "$CODE/$(echo "$BODY" | jq -r '.profile.group')" "200/firm"
 api w4 PUT /api/profile '{"instagram":"https://www.instagram.com/w4.dreva/","whatsapp":"+420 777 444 555","facebook":"https://facebook.com/w4"}'
 eq "w4 contact channels saved (instagram normalised)" "$CODE/$(echo "$BODY" | jq -r '.profile.instagram')" "200/w4.dreva"
 api w4 PUT /api/profile '{"instagram":"bad handle!"}'
@@ -352,6 +353,22 @@ api - GET "/api/directory?q=worker%20jedna"
 eq "text filter matches the name case-insensitively" "$(echo "$BODY" | jq -r '[.entries[].name] | join(",")')" "Worker Jedna"
 api - GET "/api/directory?group=bogus"
 eq "unknown group filter -> empty list" "$(echo "$BODY" | jq -r '.total')" 0
+
+# D55: several kraje in one profile; the directory filter matches one of them.
+api w4 GET /api/profile
+W4_REGION=$(echo "$BODY" | jq -r '.profile.region')
+api w4 PUT /api/profile '{"region":"Praha, Jihomoravský kraj"}'
+eq "multi-region saved" "$CODE/$(echo "$BODY" | jq -r '.profile.region')" "200/Praha, Jihomoravský kraj"
+api - GET "/api/directory?region=Jihomoravsk%C3%BD%20kraj"
+eq "directory region filter matches one of several kraje" "$(echo "$BODY" | jq -r '[.entries[] | select(.name == "Worker Ctyri")] | length')" "1"
+api - GET "/api/directory?region=Plze%C5%88sk%C3%BD%20kraj"
+eq "directory region filter skips a kraj that is not listed" "$(echo "$BODY" | jq -r '[.entries[] | select(.name == "Worker Ctyri")] | length')" "0"
+api w4 PUT /api/profile '{"region":"Celá ČR, Praha"}'
+eq "Celá ČR together with a kraj -> 400" "$CODE/$(echo "$BODY" | jq -r '.fieldErrors.region')" "400/Vyber kraje ze seznamu."
+api w4 PUT /api/profile '{"region":"Narnie"}'
+eq "unknown kraj -> 400" "$CODE" 400
+api w4 PUT "/api/profile" "$(jq -nc --arg r "$W4_REGION" '{region: $r}')"
+eq "w4 region restored" "$CODE" 200
 
 echo "== offers (Nabízím se): no matching, respond is 409 (D40 invitation flow), legacy engagement keeps working"
 api poster2 POST /api/jobs "{\"title\":\"Volny kamenik\",\"jobType\":\"craftsman_available\",\"crafts\":[\"kámen\"],\"region\":\"Praha\",\"city\":\"Praha\",\"dateFrom\":\"$R_FROM\",\"dateTo\":\"$R_TO\"}"
@@ -786,6 +803,16 @@ api poster PATCH /api/jobs/$JREW '{"rewardAmount":900}'
 eq "PATCH rewardAmount without rewardType -> 400" "$CODE/$(echo "$BODY" | jq -r '.fieldErrors.rewardType')" "400/Vyber typ odměny."
 api poster POST /api/jobs "{\"title\":\"Odměna dohodou\",$OFFER_BASE,\"rewardType\":\"negotiable\",\"rewardAmount\":999}"
 eq "negotiable ignores the amount" "$CODE/$(echo "$BODY" | jq -r '[.job.reward.type, (.job.reward.amount // "none"), .job.budgetNote] | join("|")')" "201/negotiable|none|Dohodou"
+# D56: piecework is stored as fixed + reward_piecework = 1 and read back as 'piecework'.
+api poster POST /api/jobs "{\"title\":\"Odměna úkolově bez rozsahu\",$OFFER_BASE,\"rewardType\":\"piecework\",\"rewardAmount\":800,\"rewardCurrency\":\"CZK\"}"
+eq "piecework without a scope -> 400" "$CODE/$(echo "$BODY" | jq -r '.fieldErrors.rewardScope != null')" "400/true"
+api poster POST /api/jobs "{\"title\":\"Odměna úkolově\",$OFFER_BASE,\"rewardType\":\"piecework\",\"rewardAmount\":800,\"rewardCurrency\":\"CZK\",\"rewardScope\":\"za 1 m2 zlacení, materiál v ceně\"}"
+eq "piecework with a scope -> 201 and returned as piecework" "$CODE/$(echo "$BODY" | jq -r '[.job.reward.type, .job.reward.amount, .job.reward.currency, .job.budgetNote] | join("|")')" "201/piecework|800|CZK|800 Kč úkolově"
+JPW=$(echo "$BODY" | jq -r '.job.id')
+api - GET /api/jobs
+eq "piecework read back from the board list" "$(echo "$BODY" | jq -r --arg id "$JPW" '.jobs[] | select(.id == $id) | .reward.type')" "piecework"
+api poster PATCH /api/jobs/$JPW '{"rewardType":"hourly","rewardAmount":450,"rewardCurrency":"CZK"}'
+eq "piecework edited to hourly -> hourly again" "$CODE/$(echo "$BODY" | jq -r '.job.reward.type')" "200/hourly"
 api - POST /api/jobs '{"title":"anonymni zakazka"}'; eq "unauth POST /api/jobs -> 401" "$CODE" 401
 api - POST /api/availability '{}'; eq "unauth POST /api/availability -> 401" "$CODE" 401
 api - PUT /api/profile '{"name":"Hacker"}'; eq "unauth PUT /api/profile -> 401" "$CODE" 401

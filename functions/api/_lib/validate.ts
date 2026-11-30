@@ -29,12 +29,14 @@ export function isDirectoryGroup(value: unknown): value is 'firm' | 'licensed' |
   return typeof value === 'string' && DIRECTORY_GROUPS.includes(value);
 }
 
-/** Group 'licensed' needs a licence number. Returns the error text or null. */
-export function groupLicenceError(group: string, licenceNumber: string | null | undefined): string | null {
-  if (group === 'licensed' && !(licenceNumber ?? '').trim()) {
-    return 'Pro skupinu Licencovaný restaurátor vyplň číslo povolení MK ČR.';
-  }
-  return null;
+/** D55: the directory group follows the profile: licence number → licensed, else company name → firm, else unlicensed. */
+export function deriveDirectoryGroup(
+  licence: string | null | undefined,
+  company: string | null | undefined,
+): 'firm' | 'licensed' | 'unlicensed' {
+  if ((licence ?? '').trim()) return 'licensed';
+  if ((company ?? '').trim()) return 'firm';
+  return 'unlicensed';
 }
 
 /** http(s) URL up to `max` chars, or false. */
@@ -189,7 +191,7 @@ export function validateBlock(body: Record<string, unknown>): { errors: FieldErr
   return { errors, note };
 }
 
-export const REWARD_TYPES = ['negotiable', 'hourly', 'fixed'] as const;
+export const REWARD_TYPES = ['negotiable', 'hourly', 'piecework', 'fixed'] as const;
 export const REWARD_CURRENCIES = ['CZK', 'EUR'] as const;
 export const MAX_REWARD_AMOUNT = 10_000_000;
 export type RewardType = (typeof REWARD_TYPES)[number];
@@ -202,6 +204,14 @@ export interface RewardFields {
   scope: string | null;
 }
 
+/**
+ * D56: 'piecework' has no value in the jobs.reward_type CHECK, so it is stored as 'fixed' + reward_piecework = 1.
+ * The one place that maps the API type to the columns; _shared.ts maps them back.
+ */
+export function rewardColumns(r: RewardFields): { type: string; piecework: 0 | 1 } {
+  return r.type === 'piecework' ? { type: 'fixed', piecework: 1 } : { type: r.type, piecework: 0 };
+}
+
 /** Human string stored in jobs.budget_note (digest, e-mails, old clients): "450 Kč/hod", "25 000 Kč za celou práci", "Dohodou". */
 export function formatBudgetNote(r: RewardFields): string {
   return formatRewardText(r.type, r.amount, r.currency);
@@ -209,7 +219,7 @@ export function formatBudgetNote(r: RewardFields): string {
 
 /**
  * Structured reward of a job or offer (create and edit). Negotiable ignores amount, currency and scope.
- * Hourly and fixed need a positive whole amount (max 10 000 000); fixed also needs a 20–1000 char scope.
+ * Hourly, piecework and fixed need a positive whole amount (max 10 000 000); fixed and piecework also need a 20–1000 char scope.
  */
 export function validateReward(body: Record<string, unknown>, errors: FieldErrors): RewardFields {
   const rawType = body.rewardType === undefined || body.rewardType === null || body.rewardType === '' ? 'negotiable' : body.rewardType;
@@ -227,7 +237,8 @@ export function validateReward(body: Record<string, unknown>, errors: FieldError
   const rawCurrency = body.rewardCurrency === undefined || body.rewardCurrency === null || body.rewardCurrency === '' ? 'CZK' : body.rewardCurrency;
   if (!REWARD_CURRENCIES.includes(rawCurrency as RewardCurrency)) errors.rewardCurrency = 'Vyberte měnu.';
   const scope = str(body.rewardScope);
-  if (type === 'fixed' && scope.length < 20) errors.rewardScope = 'Popiš, co se za odměnu očekává (alespoň 20 znaků).';
+  if (type === 'piecework' && scope.length < 20) errors.rewardScope = 'Popiš, za co se platí (alespoň 20 znaků).';
+  else if (type === 'fixed' && scope.length < 20) errors.rewardScope = 'Popiš, co se za odměnu očekává (alespoň 20 znaků).';
   else if (scope.length > 1000) errors.rewardScope = 'Popis může mít nejvýše 1000 znaků.';
   return {
     type,

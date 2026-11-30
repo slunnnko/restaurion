@@ -42,3 +42,13 @@ select {
   -webkit-appearance: none;
   appearance: none;
 }
+
+/* D54: iOS Safari gives a date input its own intrinsic size; pin it to the grid cell, same height filled or empty. */
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 2.75rem;
+}
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+}

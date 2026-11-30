@@ -1,23 +1,19 @@
 'use client';
 
-import { phoneDigits } from '@/lib/phone';
-import React, { useEffect, useRef, useState } from 'react';
-import { DirectoryGroup, OwnProfile, ThemePreference, UnavailabilityBlock } from '@/types/api';
+import React, { useEffect, useState } from 'react';
+import { OwnProfile, ThemePreference } from '@/types/api';
 import { applyTheme } from '@/lib/theme';
 import { api, ApiError } from '@/lib/api';
 import { CRAFT_CATEGORIES } from '@/lib/crafts';
 import { PROFILE_REGIONS } from '@/lib/regions';
-import { formatRange, todayIso, unreadLabel } from '@/lib/format';
+import { formatRange, unreadLabel } from '@/lib/format';
 import {
   ErrorBox,
   FieldError,
-  SelectBox,
   Pill,
   ContactBox,
   cardCls,
   inputCls,
-  dateInputCls,
-  DateInput,
   textareaCls,
   labelCls,
   primaryBtn,
@@ -28,7 +24,7 @@ import {
 import { MyListings } from './MyListings';
 import { InvitationsList } from './InvitationsList';
 import { stripTitles } from '@/lib/names';
-import { BadgeCheck, Ban, Bell, Pencil, Trash2 } from 'lucide-react';
+import { BadgeCheck, Bell } from 'lucide-react';
 
 interface ProfilePageProps {
   user: OwnProfile;
@@ -74,20 +70,19 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [lastName, setLastName] = useState(user.lastName ?? '');
   const [companyName, setCompanyName] = useState(user.companyName ?? '');
   const [phone, setPhone] = useState(user.phone ?? '');
-  const [waSame, setWaSame] = useState(
-    !!user.whatsapp && !user.whatsapp.startsWith('@') && !!user.phone && user.whatsapp.replace(/\D/g, '') === phoneDigits(user.phone)
+  // D55: více krajů; „Celá ČR“ je samostatná volba (uloženo jako kraje oddělené „, “).
+  const [regions, setRegions] = useState<string[]>(
+    (user.region || 'Celá ČR')
+      .split(', ')
+      .filter((r) => PROFILE_REGIONS.includes(r))
   );
-  const [region, setRegion] = useState(user.region || 'Celá ČR');
   const [crafts, setCrafts] = useState<string[]>(user.crafts);
   const [experienceText, setExperienceText] = useState(user.experienceText);
   const [portfolioUrl, setPortfolioUrl] = useState(user.portfolioUrl ?? '');
   const [licenceNumber, setLicenceNumber] = useState(user.licenceNumber ?? '');
   const [acceptingJobs, setAcceptingJobs] = useState(user.acceptingJobs);
   const [emailDigest, setEmailDigest] = useState(user.emailDigest);
-  const [group, setGroup] = useState<DirectoryGroup>(user.group);
   const [instagram, setInstagram] = useState(user.instagram ?? '');
-  const [whatsapp, setWhatsapp] = useState(user.whatsapp ?? '');
-  const [facebook, setFacebook] = useState(user.facebook ?? '');
   const [directoryVisible, setDirectoryVisible] = useState(user.directoryVisible);
 
   const [saving, setSaving] = useState(false);
@@ -95,16 +90,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [saveError, setSaveError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  const [blocks, setBlocks] = useState<UnavailabilityBlock[]>(user.blocks);
   const [booked, setBooked] = useState(user.booked);
   // D40: počet pozvánek; null = ještě se načítá (sekce se renderuje a načte sama, prázdná zmizí).
   const [invitationCount, setInvitationCount] = useState<number | null>(null);
-  const [blockFrom, setBlockFrom] = useState('');
-  const [blockTo, setBlockTo] = useState('');
-  const [blockNote, setBlockNote] = useState('');
-  const [blockBusy, setBlockBusy] = useState(false);
-  const [blockError, setBlockError] = useState('');
-  const [blockFieldErrors, setBlockFieldErrors] = useState<Record<string, string>>({});
   const [loadError, setLoadError] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -116,14 +104,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [licError, setLicError] = useState('');
   const [themeError, setThemeError] = useState('');
   const [themeBusy, setThemeBusy] = useState(false);
-  const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
-  const [blockSavedMsg, setBlockSavedMsg] = useState('');
-  const [highlightId, setHighlightId] = useState<string | null>(null);
-  const rowRefs = useRef<Record<string, HTMLLIElement | null>>({});
-  const blockFormRef = useRef<HTMLFormElement | null>(null);
-
-  const today = todayIso();
-
   const chooseTheme = async (pref: ThemePreference) => {
     if (themeBusy || pref === user.themePreference) return;
     setThemeError('');
@@ -189,7 +169,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     setLoadError('');
     try {
       const data = await api<{ profile: OwnProfile }>('/api/profile');
-      setBlocks(data.profile.blocks);
       setBooked(data.profile.booked);
       onUserChange(data.profile);
     } catch (err) {
@@ -204,13 +183,16 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Po uložení termínu ho krátce zvýrazníme a doscrollujeme na něj (jinak by zůstal mimo obrazovku).
-  useEffect(() => {
-    if (!highlightId) return;
-    rowRefs.current[highlightId]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    const t = setTimeout(() => setHighlightId(null), 3000);
-    return () => clearTimeout(t);
-  }, [highlightId]);
+  const toggleRegion = (r: string) =>
+    setRegions((prev) =>
+      r === 'Celá ČR'
+        ? prev.includes(r)
+          ? []
+          : [r]
+        : prev.includes(r)
+          ? prev.filter((x) => x !== r)
+          : [...prev.filter((x) => x !== 'Celá ČR'), r]
+    );
 
   const toggleCraft = (id: string) =>
     setCrafts((prev) => (prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]));
@@ -221,19 +203,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     setSaved(false);
     setSaveError('');
     setFieldErrors({});
-    // Rozepsaný termín v "Kdy nemůžu" se uloží společně s profilem, ať se nic neztratí.
-    if ((blockFrom || blockTo) && !(blockFrom && blockTo)) {
-      setBlockFieldErrors({ [blockFrom ? 'dateTo' : 'dateFrom']: 'Vyplň obě data, nebo termín vymaž.' });
-      setSaveError('Rozepsaný termín v sekci „Kdy nemůžu“ nemá obě data. Doplň je, nebo je vymaž.');
-      blockFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      return;
-    }
     setSaving(true);
     try {
-      if (blockFrom && blockTo && !(await submitBlock())) {
-        setSaveError('Rozepsaný termín se nepodařilo uložit, oprav ho v sekci „Kdy nemůžu“.');
-        return;
-      }
       const data = await api<{ profile: OwnProfile }>('/api/profile', {
         method: 'PUT',
         body: {
@@ -241,17 +212,14 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           lastName: stripTitles(lastName),
           companyName: companyName.trim(),
           phone: phone.trim(),
-          region,
+          region: regions.length === 0 ? 'Celá ČR' : PROFILE_REGIONS.filter((r) => regions.includes(r)).join(', '),
           crafts,
           experienceText: experienceText.trim(),
           portfolioUrl: portfolioUrl.trim(),
           licenceNumber: licenceNumber.trim(),
           acceptingJobs,
           emailDigest,
-          group,
           instagram: instagram.trim(),
-          whatsapp: waSame && phone.trim() ? phone.trim() : whatsapp.trim(),
-          facebook: facebook.trim(),
           directoryVisible,
         },
       });
@@ -266,77 +234,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       }
     } finally {
       setSaving(false);
-    }
-  };
-
-  const resetBlockForm = () => {
-    setEditingBlockId(null);
-    setBlockFrom('');
-    setBlockTo('');
-    setBlockNote('');
-    setBlockError('');
-    setBlockFieldErrors({});
-  };
-
-  /** Uloží termín z formuláře (nový, nebo úprava). Vrací true při úspěchu. */
-  const submitBlock = async (): Promise<boolean> => {
-    if (blockBusy) return false;
-    setBlockBusy(true);
-    setBlockError('');
-    setBlockFieldErrors({});
-    setBlockSavedMsg('');
-    try {
-      const payload = { dateFrom: blockFrom, dateTo: blockTo, note: blockNote.trim() || undefined };
-      const data = editingBlockId
-        ? await api<{ block: UnavailabilityBlock }>(`/api/availability/${encodeURIComponent(editingBlockId)}`, {
-            method: 'PUT',
-            body: payload,
-          })
-        : await api<{ block: UnavailabilityBlock }>('/api/availability', { method: 'POST', body: payload });
-      setBlocks((prev) =>
-        [...prev.filter((b) => b.id !== data.block.id), data.block].sort((a, b) => a.dateFrom.localeCompare(b.dateFrom))
-      );
-      resetBlockForm();
-      setBlockSavedMsg('Termín uložen.');
-      setHighlightId(data.block.id);
-      return true;
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setBlockError(err.message);
-        setBlockFieldErrors(err.fieldErrors ?? {});
-      } else {
-        setBlockError('Termín se nepodařilo uložit.');
-      }
-      return false;
-    } finally {
-      setBlockBusy(false);
-    }
-  };
-
-  const addBlock = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await submitBlock();
-  };
-
-  const startEditBlock = (b: UnavailabilityBlock) => {
-    setEditingBlockId(b.id);
-    setBlockFrom(b.dateFrom);
-    setBlockTo(b.dateTo);
-    setBlockNote(b.note ?? '');
-    setBlockError('');
-    setBlockFieldErrors({});
-    setBlockSavedMsg('');
-    blockFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
-
-  const removeBlock = async (id: string) => {
-    setBlockError('');
-    try {
-      await api(`/api/availability/${encodeURIComponent(id)}`, { method: 'DELETE' });
-      setBlocks((prev) => prev.filter((b) => b.id !== id));
-      if (editingBlockId === id) resetBlockForm();
-    } catch (err) {
-      setBlockError(err instanceof ApiError ? err.message : 'Termín se nepodařilo smazat.');
     }
   };
 
@@ -478,44 +375,18 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             />
             <p className="mt-1 text-xs font-medium text-stone-600 dark:text-stone-400">Bez předvolby doplníme +420.</p>
             <FieldError message={fieldErrors.phone} />
-            <div className={`mt-2 ${phone.trim() === '' ? 'opacity-50' : ''}`}>
-              <label className="flex items-center gap-3 text-sm font-bold text-[#111111] dark:text-stone-100 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={waSame && phone.trim() !== ''}
-                  disabled={phone.trim() === ''}
-                  onChange={(e) => setWaSame(e.target.checked)}
-                  className="w-5 h-5 shrink-0 accent-[#111111] dark:accent-[#FEF08A] cursor-pointer"
-                />
-                <span>Na tomto čísle mám i WhatsApp</span>
-              </label>
-            </div>
           </div>
-          <div>
-            <label htmlFor="pf-region" className={labelCls}>
-              Region
-            </label>
-            <SelectBox id="pf-region" value={region} onChange={(e) => setRegion(e.target.value)}>
+          <div className="sm:col-span-2">
+            <span className={labelCls}>Region</span>
+            <div className="flex flex-wrap gap-2">
               {PROFILE_REGIONS.map((r) => (
-                <option key={r} value={r}>
+                <Pill key={r} checked={regions.includes(r)} onChange={() => toggleRegion(r)}>
                   {r}
-                </option>
+                </Pill>
               ))}
-            </SelectBox>
+            </div>
             <FieldError message={fieldErrors.region} />
           </div>
-        </div>
-
-        <div>
-          <label htmlFor="pf-group" className={labelCls}>
-            Kdo jsem
-          </label>
-          <SelectBox id="pf-group" value={group} onChange={(e) => setGroup(e.target.value as DirectoryGroup)}>
-            <option value="unlicensed">Bez licence</option>
-            <option value="licensed">Licencovaný restaurátor (povolení MK ČR)</option>
-            <option value="firm">Firma</option>
-          </SelectBox>
-          <FieldError message={fieldErrors.group} />
         </div>
 
         <div>
@@ -643,7 +514,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 gap-3.5">
           <div>
             <label htmlFor="pf-instagram" className={labelCls}>
               Instagram
@@ -657,42 +528,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               className={inputCls}
             />
             <FieldError message={fieldErrors.instagram} />
-          </div>
-          <div>
-            {waSame && phone.trim() !== '' ? (
-              <p className="text-sm font-bold text-[#111111] dark:text-stone-100 sm:pt-7">WhatsApp: stejné číslo jako telefon</p>
-            ) : (
-              <>
-                <label htmlFor="pf-whatsapp" className={labelCls}>
-                  WhatsApp (jiné číslo nebo @uživatel)
-                </label>
-                <input
-                  id="pf-whatsapp"
-                  type="text"
-                  inputMode="text"
-                  placeholder="+420 … nebo @jmeno"
-                  value={whatsapp}
-                  onChange={(e) => setWhatsapp(e.target.value)}
-                  className={inputCls}
-                />
-              </>
-            )}
-            <FieldError message={fieldErrors.whatsapp} />
-          </div>
-          <div>
-            <label htmlFor="pf-facebook" className={labelCls}>
-              Facebook
-            </label>
-            <input
-              id="pf-facebook"
-              type="url"
-              inputMode="url"
-              placeholder="https://"
-              value={facebook}
-              onChange={(e) => setFacebook(e.target.value)}
-              className={inputCls}
-            />
-            <FieldError message={fieldErrors.facebook} />
           </div>
         </div>
         <p className="text-[11px] font-bold text-stone-600 dark:text-stone-400">
@@ -713,118 +548,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           {saved && <span className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">Uloženo.</span>}
         </div>
       </form>
-
-      <section className={`${cardCls} p-5 sm:p-6`}>
-        <h2 className={sectionTitle}>Kdy nemůžu</h2>
-        {blocks.length === 0 ? (
-          <p className="text-xs font-bold text-stone-600 dark:text-stone-400 mb-4">Žádné nedostupné termíny.</p>
-        ) : (
-          <ul className="space-y-2 mb-4">
-            {blocks.map((b) => (
-              <li
-                key={b.id}
-                ref={(el) => {
-                  rowRefs.current[b.id] = el;
-                }}
-                className={`flex items-center justify-between gap-3 p-2.5 rounded-xl border-2 border-[#111111] dark:border-stone-500 transition-colors ${
-                  highlightId === b.id ? 'bg-[#FEF08A] dark:bg-[#FEF08A]/30' : 'bg-red-100 dark:bg-red-950/40'
-                }`}
-              >
-                <div className="min-w-0 text-xs font-bold text-[#111111] dark:text-stone-100">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <span>{formatRange(b.dateFrom, b.dateTo)}</span>
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-red-600 text-white border border-[#111111] text-[10px] font-extrabold uppercase tracking-wide">
-                      <Ban className="w-3 h-3" />
-                      Blokováno
-                    </span>
-                  </div>
-                  {b.note && <div className="font-medium text-stone-600 dark:text-stone-400 break-words">{b.note}</div>}
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button type="button" onClick={() => startEditBlock(b)} className={secondaryBtn}>
-                    <Pencil className="w-3.5 h-3.5" />
-                    <span>Upravit</span>
-                  </button>
-                  <button type="button" onClick={() => void removeBlock(b.id)} aria-label="Smazat termín" className={dangerBtn}>
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {blockSavedMsg && (
-          <p role="status" className="mb-3 text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
-            {blockSavedMsg}
-          </p>
-        )}
-
-        <form ref={blockFormRef} onSubmit={addBlock} className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label htmlFor="blk-from" className={labelCls}>
-              Od
-            </label>
-            <DateInput
-              id="blk-from"
-              required
-              min={editingBlockId ? undefined : today}
-              value={blockFrom}
-              onChange={(e) => {
-                setBlockFrom(e.target.value);
-                if (blockTo && e.target.value > blockTo) setBlockTo(e.target.value);
-              }}
-              className={dateInputCls}
-            />
-            <FieldError message={blockFieldErrors.dateFrom} />
-          </div>
-          <div>
-            <label htmlFor="blk-to" className={labelCls}>
-              Do
-            </label>
-            <DateInput
-              id="blk-to"
-              required
-              min={blockFrom || today}
-              value={blockTo}
-              onChange={(e) => setBlockTo(e.target.value)}
-              className={dateInputCls}
-            />
-            <FieldError message={blockFieldErrors.dateTo} />
-          </div>
-          <div className="sm:col-span-2">
-            <label htmlFor="blk-note" className={labelCls}>
-              Poznámka (nepovinné)
-            </label>
-            <input
-              id="blk-note"
-              type="text"
-              maxLength={200}
-              value={blockNote}
-              onChange={(e) => setBlockNote(e.target.value)}
-              className={inputCls}
-            />
-            <FieldError message={blockFieldErrors.note} />
-          </div>
-          {blockError && (
-            <div className="sm:col-span-2">
-              <ErrorBox message={blockError} />
-            </div>
-          )}
-          <div className="sm:col-span-2">
-            <div className="flex flex-wrap items-center gap-3">
-              <button type="submit" disabled={blockBusy} className={primaryBtn}>
-                {blockBusy ? 'Ukládám…' : editingBlockId ? 'Uložit změnu' : 'Přidat termín'}
-              </button>
-              {editingBlockId && (
-                <button type="button" onClick={resetBlockForm} className={secondaryBtn}>
-                  Zrušit
-                </button>
-              )}
-            </div>
-          </div>
-        </form>
-      </section>
 
       <section className={`${cardCls} p-5 sm:p-6 space-y-3`}>
         <h2 className={sectionTitle}>Vzhled</h2>

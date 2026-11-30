@@ -1,14 +1,14 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { X, ChevronDown, Phone, Mail, Globe, AtSign, MessageCircle, Link2, Lock, Handshake, ArrowLeft, Briefcase } from 'lucide-react';
+import { X, ChevronDown, Phone, Mail, Globe, AtSign, Lock, Handshake, ArrowLeft, Briefcase } from 'lucide-react';
 import { ContactInfo } from '@/types/api';
 import { initials } from '@/lib/format';
 
 // Sdílené třídy podle docs/UI-DESIGN.md (2px #111111 rámečky, tvrdé stíny, dark: varianty).
 export const inputCls =
   'w-full h-11 px-3.5 rounded-xl border-2 border-[#111111] dark:border-stone-500 bg-[#FFFDF7] dark:bg-[#121318] text-sm font-semibold text-[#111111] dark:text-white placeholder:text-stone-500 dark:placeholder:text-stone-400 focus:bg-[#FEF08A]/25 dark:focus:border-[#FEF08A] outline-hidden transition-all';
-export const dateInputCls = `${inputCls} block min-w-0`;
+export const dateInputCls = `${inputCls} block w-full min-w-0 h-11 appearance-none text-left`;
 
 /** Drops text colour classes (text-[#…], text-white, text-stone-…, dark: variants) but keeps sizes such as text-sm. */
 const stripTextColour = (cls: string): string =>
@@ -26,7 +26,7 @@ export const DateInput: React.FC<React.InputHTMLAttributes<HTMLInputElement> & {
   value,
   ...rest
 }) => (
-  <div className="relative">
+  <div className="relative w-full min-w-0">
     <input
       {...rest}
       type="date"
@@ -206,10 +206,6 @@ const contactLinkCls =
 /** Řádek odkazů na kontakty (jen pro přihlášené). Každý odkaz je ikona + popisek. */
 export const ContactLinks: React.FC<{ contact: ContactInfo }> = ({ contact }) => {
   const website = contact.website ? safeHttpUrl(contact.website) : null;
-  const facebook = contact.facebook ? safeHttpUrl(contact.facebook) : null;
-  const [copied, setCopied] = useState(false);
-  const waHandle = !!contact.whatsapp && contact.whatsapp.startsWith('@');
-  const waDigits = contact.whatsapp && !waHandle ? contact.whatsapp.replace(/\D/g, '') : '';
   return (
     <div className="flex flex-wrap gap-1.5">
       {contact.phone && (
@@ -237,37 +233,6 @@ export const ContactLinks: React.FC<{ contact: ContactInfo }> = ({ contact }) =>
         >
           <AtSign className="w-3.5 h-3.5 shrink-0" />
           <span>Instagram</span>
-        </a>
-      )}
-      {waHandle && (
-        <button
-          type="button"
-          title="Zkopírovat uživatelské jméno"
-          className={contactLinkCls}
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(contact.whatsapp ?? '');
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1500);
-            } catch {
-              /* clipboard unavailable: ignore */
-            }
-          }}
-        >
-          <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-          <span>{copied ? 'Zkopírováno' : `WhatsApp ${contact.whatsapp}`}</span>
-        </button>
-      )}
-      {waDigits && (
-        <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noopener noreferrer" className={contactLinkCls}>
-          <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-          <span>WhatsApp</span>
-        </a>
-      )}
-      {facebook && (
-        <a href={facebook} target="_blank" rel="noopener noreferrer" className={contactLinkCls}>
-          <Link2 className="w-3.5 h-3.5 shrink-0" />
-          <span>Facebook</span>
         </a>
       )}
     </div>

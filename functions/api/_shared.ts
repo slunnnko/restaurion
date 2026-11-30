@@ -553,6 +553,8 @@ export interface JobRow {
   reward_amount: number | null;
   reward_currency: string | null;
   reward_scope: string | null;
+  /** D56: 1 = the API type is 'piecework' (stored as reward_type 'fixed'). Absent in hand-built rows. */
+  reward_piecework?: number | null;
   status: string;
   visibility: string;
   direct_to: string | null;
@@ -586,7 +588,7 @@ export const JOB_SELECT = `
          j.image_url,
          (SELECT json_group_array(json_object('id', p.id, 'url', p.url, 'position', p.position, 'created_at', p.created_at, 'caption', p.caption)) FROM job_photos p WHERE p.job_id = j.id) AS photos_json,
          j.required_crafts_json, j.region, j.city, j.date_from, j.date_to, j.budget_note,
-         j.reward_type, j.reward_amount, j.reward_currency, j.reward_scope,
+         j.reward_type, j.reward_amount, j.reward_currency, j.reward_scope, j.reward_piecework,
          j.status, j.visibility, j.direct_to, dt.name AS direct_to_name, j.created_at, j.expires_at,
          a.name AS a_name, a.directory_group AS a_group,
          a.licence_number AS a_licence_number, a.licence_verified AS a_licence_verified, a.licence_registry_name AS a_licence_registry_name, a.licence_check_result AS a_licence_check_result,
@@ -654,7 +656,7 @@ export function mapJobRow(row: JobRow, viewer?: JobViewer): PublicJob {
     ...(row.reward_type
       ? {
           reward: {
-            type: row.reward_type as RewardType,
+            type: (row.reward_type === 'fixed' && row.reward_piecework === 1 ? 'piecework' : row.reward_type) as RewardType,
             ...(row.reward_amount !== null ? { amount: Number(row.reward_amount) } : {}),
             ...(row.reward_currency ? { currency: row.reward_currency as 'CZK' | 'EUR' } : {}),
             ...(row.reward_scope ? { scope: row.reward_scope } : {}),
