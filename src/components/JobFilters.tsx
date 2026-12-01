@@ -29,7 +29,6 @@ interface JobFiltersProps {
   /** Zakázky aktuální záložky; z nich se skládají návrhy (města, kraje, zadavatelé, obory) a počty. */
   jobs: PublicJob[];
   onChange: (filters: FilterState) => void;
-  activeCount: number;
   /** D62 feature switch: samostatné panely pro Obory a Kraje, bez „Moje inzeráty“. */
   splitMode?: boolean;
   /** D65: tokeny odpovídají profilu přihlášeného, zobrazí se informační čip. */
@@ -46,7 +45,6 @@ export const JobFilters: React.FC<JobFiltersProps> = ({
   filters,
   jobs,
   onChange,
-  activeCount,
   splitMode = false,
   fromProfile = false,
 }) => {
@@ -114,8 +112,7 @@ export const JobFilters: React.FC<JobFiltersProps> = ({
     const currentPref = tokensToPref(filters.tokens);
     const selectedCraftCount = currentPref.crafts.length;
     const selectedRegionCount = currentPref.regions.length;
-    const showFooter =
-      filters.tokens.length > 0 || activeCount > 0;
+    const showFooter = filters.tokens.length > 0;
 
     return (
       <div
@@ -446,7 +443,7 @@ export const JobFilters: React.FC<JobFiltersProps> = ({
         </button>
       </div>
 
-      {(filters.tokens.length > 0 || activeCount > 0) && (
+      {filters.tokens.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t-2 border-[#111111]/15 dark:border-stone-700">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             {filters.tokens.map((token) => (
@@ -467,6 +464,12 @@ export const JobFilters: React.FC<JobFiltersProps> = ({
               </span>
             ))}
           </div>
+          {fromProfile && (
+            <span className={`${badgeCls} ml-auto bg-emerald-100 dark:bg-emerald-950/90 text-emerald-950 dark:text-emerald-200 border-[#111111] dark:border-emerald-500/70`}>
+              <UserRound className={badgeIconCls} />
+              Podle tvého profilu
+            </span>
+          )}
         </div>
       )}
     </div>

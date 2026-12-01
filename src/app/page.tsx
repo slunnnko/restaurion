@@ -69,6 +69,7 @@ export default function Home() {
   const userEditedFilters = useRef(false);
   // D65: klíč (uživatel + obory/kraje profilu), pro který jsou filtry už předvyplněné; brání cyklení.
   const appliedProfileKey = useRef<string | null>(null);
+  const prevProfileUserId = useRef<string | null>(null);
   const [unread, setUnread] = useState(0);
   const [profileHint, setProfileHint] = useState('');
   const [highlightId, setHighlightId] = useState<string | null>(null);
@@ -236,14 +237,24 @@ export default function Home() {
   useEffect(() => {
     if (!authLoaded) return;
     if (!profileUserId) {
+      // Odhlášení: vždy zpět do výchozího stavu.
+      if (prevProfileUserId.current !== null) {
+        userEditedFilters.current = false;
+        appliedProfileKey.current = null;
+        setFilters(initialFilters);
+      }
+      prevProfileUserId.current = null;
+      return;
+    }
+    prevProfileUserId.current = profileUserId;
+    if (isEmptyFilterPref(profilePref)) {
+      // Profil přišel o obory a kraje: zruš automaticky předvyplněné štítky, pokud je uživatel neupravil.
       if (appliedProfileKey.current !== null) {
         appliedProfileKey.current = null;
-        userEditedFilters.current = false;
-        setFilters(initialFilters);
+        if (!userEditedFilters.current) setFilters(initialFilters);
       }
       return;
     }
-    if (isEmptyFilterPref(profilePref)) return;
     const key = `${profileUserId}:${JSON.stringify(profilePref)}`;
     if (appliedProfileKey.current === key) return;
     if (userEditedFilters.current || deepLinkPending.current) return;
@@ -687,7 +698,6 @@ export default function Home() {
                 filters={filters}
                 jobs={tabJobs}
                 onChange={handleFiltersChange}
-                activeCount={activeFiltersCount}
                 splitMode={features.splitJobFilters}
                 fromProfile={!isEmptyFilterPref(profilePref) && sameFilterPref(tokensToPref(filters.tokens), profilePref)}
               />

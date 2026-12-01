@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FeatureFlags, LicenceBadgeStyle, OwnProfile } from '@/types/api';
 import { api, ApiError } from '@/lib/api';
 import { CRAFT_CATEGORIES } from '@/lib/crafts';
@@ -154,6 +154,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [focusLink, setFocusLink] = useState<LinkKey | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toggleBusy, setToggleBusy] = useState(false);
+  const toggleLock = useRef(false);
   const [toggleError, setToggleError] = useState('');
   const [toggleSaved, setToggleSaved] = useState(false);
 
@@ -198,9 +199,13 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   // Přepínače v „Dalším nastavení“ se ukládají hned, každý samostatným PUT s jediným polem.
   const saveSetting = async (
     body: { directoryVisible?: boolean; acceptingJobs?: boolean; emailDigest?: boolean },
+    apply: () => void,
     rollback: () => void
   ) => {
-    if (toggleBusy) return;
+    // Synchronní zámek: druhý klik dřív, než se vykreslí `disabled`, se ignoruje a nic se nezmění.
+    if (toggleLock.current) return;
+    toggleLock.current = true;
+    apply();
     setToggleError('');
     setToggleSaved(false);
     setToggleBusy(true);
@@ -212,6 +217,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       rollback();
       setToggleError(err instanceof ApiError ? err.message : 'Nastavení se nepodařilo uložit.');
     } finally {
+      toggleLock.current = false;
       setToggleBusy(false);
     }
   };
@@ -769,8 +775,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             checked={directoryVisible}
             disabled={toggleBusy}
             onChange={(v) => {
-              setDirectoryVisible(v);
-              void saveSetting({ directoryVisible: v }, () => setDirectoryVisible(!v));
+              void saveSetting({ directoryVisible: v }, () => setDirectoryVisible(v), () => setDirectoryVisible(!v));
             }}
             label="Zobrazit mě v Adresáři"
           />
@@ -778,8 +783,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             checked={!acceptingJobs}
             disabled={toggleBusy}
             onChange={(v) => {
-              setAcceptingJobs(!v);
-              void saveSetting({ acceptingJobs: !v }, () => setAcceptingJobs(v));
+              void saveSetting({ acceptingJobs: !v }, () => setAcceptingJobs(!v), () => setAcceptingJobs(v));
             }}
             label="Teď nepřijímám zakázky"
           />
@@ -787,8 +791,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             checked={emailDigest}
             disabled={toggleBusy}
             onChange={(v) => {
-              setEmailDigest(v);
-              void saveSetting({ emailDigest: v }, () => setEmailDigest(!v));
+              void saveSetting({ emailDigest: v }, () => setEmailDigest(v), () => setEmailDigest(!v));
             }}
             label="Posílat denní souhrn e-mailem"
           />
