@@ -19,6 +19,7 @@ import {
   labelCls,
   primaryBtn,
   secondaryBtn,
+  removeIconBtnSm,
 } from './ui';
 import { INVITE_RESPOND_DAYS } from '@/lib/matching';
 import { MAX_DESCRIPTION, MAX_JOB_PHOTOS, MAX_PHOTO_CAPTION } from '@/lib/limits';
@@ -597,7 +598,7 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
                   type="button"
                   onClick={() => removeExistingPhoto(p.id)}
                   aria-label="Odebrat fotku"
-                  className="absolute -top-2 -right-2 w-7 h-7 rounded-lg border-2 border-[#111111] dark:border-stone-400 bg-white dark:bg-[#252834] text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/60 shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] flex items-center justify-center cursor-pointer"
+                  className={`absolute -top-2 -right-2 ${removeIconBtnSm}`}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -622,7 +623,7 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
                   type="button"
                   onClick={() => removeNewPhoto(p.key)}
                   aria-label="Odebrat fotku"
-                  className="absolute -top-2 -right-2 w-7 h-7 rounded-lg border-2 border-[#111111] dark:border-stone-400 bg-white dark:bg-[#252834] text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/60 shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] flex items-center justify-center cursor-pointer"
+                  className={`absolute -top-2 -right-2 ${removeIconBtnSm}`}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

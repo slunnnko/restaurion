@@ -115,7 +115,7 @@ const Row: React.FC<{
             triggerLabel="Upravit inzerát"
             actions={[
               { key: 'edit', label: 'Upravit', icon: Pencil, onSelect: () => onEdit(job), disabled: busy },
-              { key: 'close', label: 'Ukončit', icon: Trash2, onSelect: () => onClose(job), disabled: busy },
+              { key: 'close', label: 'Ukončit', icon: Trash2, danger: true, onSelect: () => onClose(job), disabled: busy },
             ]}
           />
         </div>

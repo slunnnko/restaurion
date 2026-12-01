@@ -217,7 +217,7 @@ export const JobCard: React.FC<JobCardProps> = ({
   const actions: MenuAction[] = [];
   if (job.isMine && job.status === 'active') {
     actions.push({ key: 'edit', label: 'Upravit', icon: Pencil, onSelect: () => onEdit(job), disabled: busy });
-    actions.push({ key: 'close', label: 'Ukončit', icon: Trash2, onSelect: handleClose, disabled: busy });
+    actions.push({ key: 'close', label: 'Ukončit', icon: Trash2, danger: true, onSelect: handleClose, disabled: busy });
   }
   if (canDelete) {
     actions.push({ key: 'delete', label: 'Smazat', icon: Trash2, danger: true, onSelect: handleDelete, disabled: busy });
@@ -368,7 +368,7 @@ export const JobCard: React.FC<JobCardProps> = ({
         )}
 
         <div className="p-5 pb-0 flex flex-col gap-3">
-          <div className={`flex items-start gap-3 ${actions.length > 0 && !job.imageUrl ? 'pr-10' : ''}`}>
+          <div className={`flex items-start gap-3 ${actions.length > 0 && !job.imageUrl ? 'pr-12' : ''}`}>
             <IconTip text={info.label} className="mt-0.5">
               <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${info.tileClass}`}>
                 <BadgeIcon className="w-[18px] h-[18px]" />

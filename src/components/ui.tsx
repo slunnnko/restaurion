@@ -67,12 +67,18 @@ export const cardInfoBox = 'flex items-start gap-2 px-3 py-2 rounded-xl border-2
  */
 const toolBtnBase = `inline-flex items-center justify-center w-9 h-9 rounded-lg border-2 border-[#111111] dark:border-stone-400 bg-white dark:bg-[#252834] ${shadow2} ${pressEffect} cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-not-allowed`;
 export const editIconBtn = `${toolBtnBase} text-[#111111] dark:text-white hover:bg-[#FEF08A] dark:hover:bg-[#FEF08A] dark:hover:text-[#111111]`;
-export const removeIconBtn = `${toolBtnBase} text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/60`;
+const removeColours = 'text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/60';
+export const removeIconBtn = `${toolBtnBase} ${removeColours}`;
+/** Menší varianta (`w-7`) pro roh náhledu fotky ve formuláři. */
+export const removeIconBtnSm = `${toolBtnBase.replace('w-9 h-9', 'w-7 h-7')} ${removeColours}`;
 /** Odstranění jako pravý segment split bloku (`Zájem odeslán | koš`): bez vlastního rámečku a stínu. */
 export const removeSegmentCls =
   'inline-flex items-center justify-center w-9 border-l-2 border-[#111111] dark:border-stone-400 bg-white dark:bg-[#252834] text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/60 transition-colors cursor-pointer disabled:opacity-60';
-/** D63: akce vlastníka na kartě jsou vidět jen při najetí myší nebo fokusu; na dotykových zařízeních (bez hover) vždy. Rodič má třídu `group`. */
-export const hoverRevealCls = 'transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-within:opacity-100';
+/**
+ * D63: akce vlastníka na kartě jsou vidět jen při najetí myší, fokusu nebo s otevřeným menu; na dotykových zařízeních (bez hover) vždy.
+ * Rodič MUSÍ mít třídu `group`, jinak zůstane prvek na desktopu neviditelný.
+ */
+export const hoverRevealCls = 'transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100';
 
 /** Tlačítka v modálech a formulářích mají jednotnou velikost (D36, D59): min. 44 px (`min-h-11`), `px-4 py-2`, `text-xs sm:text-sm`. */
 export const primaryBtn =
