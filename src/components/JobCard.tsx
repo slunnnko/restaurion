@@ -18,6 +18,9 @@ import {
   primaryBtn,
   secondaryBtn,
   dangerBtn,
+  hoverRevealCls,
+  removeIconBtn,
+  removeSegmentCls,
 } from './ui';
 import { engagementBadge } from './engagementStatus';
 import { ActionMenu, MenuAction } from './ActionMenu';
@@ -39,7 +42,6 @@ import {
   Users,
   Pencil,
   Trash2,
-  X,
   Images,
   Check,
   Handshake,
@@ -73,7 +75,7 @@ interface JobCardProps {
 
 const tileShadowBorder = 'border-2 border-[#111111] shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000]';
 
-// subcontract_needed: smaragdová + kladívko; guarantor_needed: korálová + štít; craftsman_available: modrá + človíček (závazný design contract)
+// subcontract_needed: smaragdová + kladívko; guarantor_needed: jantarová + štít (D63); craftsman_available: modrá + človíček (závazný design contract)
 const TYPE_INFO = {
   subcontract_needed: {
     label: 'Hledám subdodavatele',
@@ -83,8 +85,8 @@ const TYPE_INFO = {
   },
   guarantor_needed: {
     label: 'Hledám zaštítění licencí MK ČR',
-    tileClass: `bg-[#FF5733] text-white ${tileShadowBorder}`,
-    topStripClass: 'bg-[#FF5733]',
+    tileClass: `bg-[#F59E0B] text-[#111111] ${tileShadowBorder}`,
+    topStripClass: 'bg-[#F59E0B]',
     icon: ShieldCheck,
   },
   craftsman_available: {
@@ -211,11 +213,11 @@ export const JobCard: React.FC<JobCardProps> = ({
   };
 
   const canDelete = isAdmin && Boolean(onDeleteJob);
-  // D37: akce vlastníka / správce jsou jedna ikona (ActionMenu); jedna akce se spustí rovnou.
+  // D37, D63: akce vlastníka / správce jsou jedna tužka (ActionMenu) vpravo nahoře, vidět jen při najetí; jedna akce se spustí rovnou.
   const actions: MenuAction[] = [];
   if (job.isMine && job.status === 'active') {
     actions.push({ key: 'edit', label: 'Upravit', icon: Pencil, onSelect: () => onEdit(job), disabled: busy });
-    actions.push({ key: 'close', label: 'Ukončit', icon: X, onSelect: handleClose, disabled: busy });
+    actions.push({ key: 'close', label: 'Ukončit', icon: Trash2, onSelect: handleClose, disabled: busy });
   }
   if (canDelete) {
     actions.push({ key: 'delete', label: 'Smazat', icon: Trash2, danger: true, onSelect: handleDelete, disabled: busy });
@@ -305,9 +307,9 @@ export const JobCard: React.FC<JobCardProps> = ({
           onClick={() => setWithdrawOpen(true)}
           aria-label={engStatus === 'accepted' ? 'Odstoupit' : 'Zrušit zájem'}
           title={engStatus === 'accepted' ? 'Odstoupit' : 'Zrušit zájem'}
-          className="inline-flex items-center justify-center w-9 border-l-2 border-[#111111] dark:border-stone-400 bg-white dark:bg-[#252834] hover:bg-red-100 dark:hover:bg-red-950/60 text-[#111111] dark:text-white transition-colors cursor-pointer disabled:opacity-60"
+          className={removeSegmentCls}
         >
-          <X className="w-4 h-4" />
+          <Trash2 className="w-4 h-4" />
         </button>
       )}
     </div>
@@ -334,6 +336,11 @@ export const JobCard: React.FC<JobCardProps> = ({
               : ''
       }`}
     >
+      {actions.length > 0 && (
+        <div className={`absolute top-3 right-3 z-10 ${hoverRevealCls}`}>
+          <ActionMenu triggerIcon={Pencil} triggerLabel="Upravit inzerát" actions={actions} />
+        </div>
+      )}
       <div>
         {!job.imageUrl && (
           <div className={`h-2.5 w-full rounded-t-[14px] border-b-2 border-[#111111] dark:border-stone-500 ${info.topStripClass}`} />
@@ -361,15 +368,7 @@ export const JobCard: React.FC<JobCardProps> = ({
         )}
 
         <div className="p-5 pb-0 flex flex-col gap-3">
-          {actions.length > 0 && (
-            <div className="flex items-start justify-end gap-2">
-              <div className="shrink-0">
-                <ActionMenu triggerIcon={Pencil} triggerLabel="Upravit inzerát" actions={actions} />
-              </div>
-            </div>
-          )}
-
-          <div className="flex items-start gap-3">
+          <div className={`flex items-start gap-3 ${actions.length > 0 && !job.imageUrl ? 'pr-10' : ''}`}>
             <IconTip text={info.label} className="mt-0.5">
               <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${info.tileClass}`}>
                 <BadgeIcon className="w-[18px] h-[18px]" />
@@ -540,9 +539,9 @@ export const JobCard: React.FC<JobCardProps> = ({
                     onClick={() => setWithdrawOpen(true)}
                     aria-label="Zrušit zájem"
                     title="Zrušit zájem"
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-xl border-2 border-[#111111] dark:border-stone-400 bg-white dark:bg-[#252834] hover:bg-red-100 dark:hover:bg-red-950/60 text-[#111111] dark:text-white shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] cursor-pointer"
+                    className={removeIconBtn}
                   >
-                    <X className="w-4 h-4" />
+                    <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               )}

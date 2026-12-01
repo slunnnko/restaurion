@@ -19,9 +19,9 @@ interface InvitationsListProps {
 
 // Barva a ikona podle závazného design contractu (docs/UI-DESIGN.md).
 const TYPE_INFO: Record<MvpJobType, { label: string; icon: React.ComponentType<{ className?: string }>; tile: string }> = {
-  subcontract_needed: { label: 'Hledám subdodavatele', icon: HammerLogo, tile: 'bg-emerald-600' },
-  guarantor_needed: { label: 'Hledám zaštítění licencí MK ČR', icon: ShieldCheck, tile: 'bg-[#FF5733]' },
-  craftsman_available: { label: 'Nabízím se', icon: UserCheck, tile: 'bg-[#2563EB]' },
+  subcontract_needed: { label: 'Hledám subdodavatele', icon: HammerLogo, tile: 'bg-emerald-600 text-white' },
+  guarantor_needed: { label: 'Hledám zaštítění licencí MK ČR', icon: ShieldCheck, tile: 'bg-[#F59E0B] text-[#111111]' },
+  craftsman_available: { label: 'Nabízím se', icon: UserCheck, tile: 'bg-[#2563EB] text-white' },
 };
 
 /** D40: „Poptávky pro mě“ – pozvánky, které mi zadavatelé poslali přes Poptat spolupráci. */
@@ -100,7 +100,7 @@ export const InvitationsList: React.FC<InvitationsListProps> = ({ onChanged, onL
             >
               <div className="flex items-start gap-3">
                 <span
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border-2 border-[#111111] text-white ${info.tile}`}
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border-2 border-[#111111] ${info.tile}`}
                   title={info.label}
                 >
                   <Icon className="w-5 h-5" />

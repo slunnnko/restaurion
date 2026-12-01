@@ -8,7 +8,7 @@ import { jobPhotoList, LEGACY_PHOTO_ID } from '@/lib/photos';
 import { MAX_PHOTO_CAPTION } from '@/lib/limits';
 import { ApiError } from '@/lib/api';
 import { deleteJobPhoto, setJobPhotoCaption } from '@/lib/image';
-import { ContactsOrLogin, IconTip, PosterByline } from './ui';
+import { ContactsOrLogin, IconTip, PosterByline, editIconBtn, removeIconBtn } from './ui';
 import { InterestedList } from './InterestedList';
 import { MapPin, Calendar, Coins, Church, Check, ArrowRight, ChevronLeft, ChevronRight, X, Trash2, Pencil } from 'lucide-react';
 
@@ -205,7 +205,7 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: jobProp, ty
                   onClick={removeCurrent}
                   disabled={busy}
                   aria-label="Smazat fotku"
-                  className="absolute top-2 right-2 w-9 h-9 rounded-xl border-2 border-[#111111] dark:border-stone-400 bg-[#FFFDF7] dark:bg-[#252834] hover:bg-red-100 dark:hover:bg-red-200 text-red-700 dark:hover:text-red-800 flex items-center justify-center shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] transition-all cursor-pointer disabled:opacity-50"
+                  className={`absolute top-2 right-2 ${removeIconBtn}`}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -260,9 +260,9 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: jobProp, ty
                       type="button"
                       onClick={startEdit}
                       aria-label="Upravit popisek"
-                      className="shrink-0 w-8 h-8 rounded-lg border-2 border-[#111111] dark:border-stone-400 bg-[#FFFDF7] dark:bg-[#252834] hover:bg-[#FEF08A] dark:hover:bg-[#FEF08A] text-[#111111] dark:text-white dark:hover:text-[#111111] flex items-center justify-center cursor-pointer"
+                      className={editIconBtn}
                     >
-                      <Pencil className="w-3.5 h-3.5" />
+                      <Pencil className="w-4 h-4" />
                     </button>
                   )}
                 </div>

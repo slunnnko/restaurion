@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { editIconBtn, removeIconBtn } from './ui';
 
 export const iconBtn =
   'inline-flex items-center justify-center w-8 h-8 rounded-lg border-2 border-[#111111] dark:border-stone-400 shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_#111111] transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed';
@@ -20,10 +21,7 @@ interface ActionMenuProps {
   triggerLabel: string;
 }
 
-const yellowCls = 'bg-[#FEF08A] hover:bg-[#FDE047] text-[#111111]';
-const dangerCls = 'bg-[#DC2626] hover:bg-[#B91C1C] text-white';
-
-/** Akce vlastníka / správce: jedna ikona. Jedna akce se spustí rovnou, dvě a více otevřou menu (klik, stejně na dotyku i myši). */
+/** Akce vlastníka / správce: jedna ikona (D63: `editIconBtn`, samotné smazání `removeIconBtn`). Jedna akce se spustí rovnou, dvě a více otevřou menu (klik, stejně na dotyku i myši). */
 export const ActionMenu: React.FC<ActionMenuProps> = ({ actions, triggerIcon: TriggerIcon, triggerLabel }) => {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -79,7 +77,7 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({ actions, triggerIcon: Tr
         onClick={a.onSelect}
         aria-label={a.label}
         title={a.label}
-        className={`${iconBtn} ${a.danger ? dangerCls : yellowCls}`}
+        className={a.danger ? removeIconBtn : editIconBtn}
       >
         <Icon className="w-4 h-4" />
       </button>
@@ -102,7 +100,7 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({ actions, triggerIcon: Tr
         title={triggerLabel}
         aria-haspopup="menu"
         aria-expanded={open}
-        className={`${iconBtn} ${yellowCls}`}
+        className={editIconBtn}
       >
         <TriggerIcon className="w-4 h-4" />
       </button>

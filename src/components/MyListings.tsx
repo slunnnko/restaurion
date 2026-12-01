@@ -4,14 +4,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { MvpJobType, PublicJob } from '@/types/api';
 import { api, ApiError } from '@/lib/api';
 import { formatRange } from '@/lib/format';
-import { ErrorBox, secondaryBtn } from './ui';
+import { ErrorBox, secondaryBtn, hoverRevealCls } from './ui';
 import { engagementBadge } from './engagementStatus';
 import { CreateJobModal } from './CreateJobModal';
 import { CloseJobModal } from './CloseJobModal';
 import { ActionMenu } from './ActionMenu';
 import { InterestedList } from './InterestedList';
 import { HammerLogo } from './HammerLogo';
-import { ShieldCheck, UserCheck, Calendar, MapPin, Users, Pencil, X } from 'lucide-react';
+import { ShieldCheck, UserCheck, Calendar, MapPin, Users, Pencil, Trash2 } from 'lucide-react';
 
 interface MyListingsProps {
   /** Po změně (úprava, ukončení, rozhodnutí o zájemci), aby si nástěnka obnovila data. */
@@ -22,9 +22,9 @@ interface MyListingsProps {
 
 // Barva a ikona podle závazného design contractu (docs/UI-DESIGN.md).
 const TYPE_INFO: Record<MvpJobType, { label: string; icon: React.ComponentType<{ className?: string }>; tile: string }> = {
-  subcontract_needed: { label: 'Hledám subdodavatele', icon: HammerLogo, tile: 'bg-emerald-600' },
-  guarantor_needed: { label: 'Hledám zaštítění licencí MK ČR', icon: ShieldCheck, tile: 'bg-[#FF5733]' },
-  craftsman_available: { label: 'Nabízím se', icon: UserCheck, tile: 'bg-[#2563EB]' },
+  subcontract_needed: { label: 'Hledám subdodavatele', icon: HammerLogo, tile: 'bg-emerald-600 text-white' },
+  guarantor_needed: { label: 'Hledám zaštítění licencí MK ČR', icon: ShieldCheck, tile: 'bg-[#F59E0B] text-[#111111]' },
+  craftsman_available: { label: 'Nabízím se', icon: UserCheck, tile: 'bg-[#2563EB] text-white' },
 };
 
 /**
@@ -104,25 +104,25 @@ const Row: React.FC<{
   const active = job.status === 'active';
   return (
     <li
-      className={`relative rounded-2xl border-2 border-[#111111] dark:border-stone-500 p-3.5 shadow-[3px_3px_0px_#111111] dark:shadow-[3px_3px_0px_#000000] ${
+      className={`group relative rounded-2xl border-2 border-[#111111] dark:border-stone-500 p-3.5 shadow-[3px_3px_0px_#111111] dark:shadow-[3px_3px_0px_#000000] ${
         active ? 'bg-white dark:bg-[#1C1E26]' : 'bg-stone-100 dark:bg-[#15171E] opacity-70'
       }`}
     >
       {active && (
-        <div className="absolute top-3 right-3 z-10">
+        <div className={`absolute top-3 right-3 z-10 ${hoverRevealCls}`}>
           <ActionMenu
             triggerIcon={Pencil}
             triggerLabel="Upravit inzerát"
             actions={[
               { key: 'edit', label: 'Upravit', icon: Pencil, onSelect: () => onEdit(job), disabled: busy },
-              { key: 'close', label: 'Ukončit', icon: X, onSelect: () => onClose(job), disabled: busy },
+              { key: 'close', label: 'Ukončit', icon: Trash2, onSelect: () => onClose(job), disabled: busy },
             ]}
           />
         </div>
       )}
       <div className="flex items-start gap-3">
         <span
-          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border-2 border-[#111111] text-white ${info.tile}`}
+          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border-2 border-[#111111] ${info.tile}`}
           title={info.label}
         >
           <Icon className="w-5 h-5" />

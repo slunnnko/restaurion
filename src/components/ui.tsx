@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { X, ChevronDown, Phone, Mail, Globe, AtSign, MessageCircle, Lock, Handshake, ArrowLeft, Briefcase } from 'lucide-react';
+import { X, ChevronDown, Phone, Mail, Globe, AtSign, MessageCircle, Lock, Handshake, ArrowLeft, Briefcase, ShieldCheck } from 'lucide-react';
 import { ContactInfo } from '@/types/api';
 import { initials } from '@/lib/format';
 
@@ -60,6 +60,19 @@ export const headerIconBtn = `inline-flex items-center justify-center w-11 h-11 
 export const cardActionBtn = `inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[#111111] dark:border-stone-400 ${shadow2} ${pressEffect} active:scale-95 cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-not-allowed`;
 export const cardIconBtn = `inline-flex items-center justify-center w-11 h-11 rounded-xl border-2 border-[#111111] dark:border-stone-400 ${shadow2} ${pressEffect} cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-not-allowed`;
 export const cardInfoBox = 'flex items-start gap-2 px-3 py-2 rounded-xl border-2 text-xs';
+
+/**
+ * D63: jednotná malá tlačítka úprav a odstranění (karta, menu vlastníka, fotky, zájem): čtverec `w-9`, bílý, 2px rámeček, tvrdý stín.
+ * Úprava = `Pencil` (najetí žlutě), odstranění = vždy `Trash2` v červené (najetí růžově).
+ */
+const toolBtnBase = `inline-flex items-center justify-center w-9 h-9 rounded-lg border-2 border-[#111111] dark:border-stone-400 bg-white dark:bg-[#252834] ${shadow2} ${pressEffect} cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-not-allowed`;
+export const editIconBtn = `${toolBtnBase} text-[#111111] dark:text-white hover:bg-[#FEF08A] dark:hover:bg-[#FEF08A] dark:hover:text-[#111111]`;
+export const removeIconBtn = `${toolBtnBase} text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/60`;
+/** Odstranění jako pravý segment split bloku (`Zájem odeslán | koš`): bez vlastního rámečku a stínu. */
+export const removeSegmentCls =
+  'inline-flex items-center justify-center w-9 border-l-2 border-[#111111] dark:border-stone-400 bg-white dark:bg-[#252834] text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/60 transition-colors cursor-pointer disabled:opacity-60';
+/** D63: akce vlastníka na kartě jsou vidět jen při najetí myší nebo fokusu; na dotykových zařízeních (bez hover) vždy. Rodič má třídu `group`. */
+export const hoverRevealCls = 'transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-within:opacity-100';
 
 /** Tlačítka v modálech a formulářích mají jednotnou velikost (D36, D59): min. 44 px (`min-h-11`), `px-4 py-2`, `text-xs sm:text-sm`. */
 export const primaryBtn =
@@ -364,7 +377,7 @@ export const IconTip: React.FC<{ text: string; children: React.ReactNode; classN
   );
 };
 
-/** D51: byline of a listing: initials avatar, poster name and clickable MK mark (green verified / grey unverified). */
+/** D51, D63: byline of a listing: initials avatar, poster name and clickable licence pill `ShieldCheck` + `MK ČR` (green verified / grey unverified). */
 export const PosterByline: React.FC<{
   name: string;
   verified?: boolean;
@@ -378,13 +391,15 @@ export const PosterByline: React.FC<{
   const verifiedText = `Nalezeno v rejstříku MK ČR${registryName ? `: ${registryName}` : ''}`;
   const unverifiedText = 'Číslo povolení se nepodařilo ověřit v rejstříku MK ČR';
   const verifiedChip = (
-    <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-emerald-600 text-white border-2 border-[#111111] dark:border-stone-500 text-[10px] font-extrabold">
-      MK
+    <span className="inline-flex items-center gap-1 h-6 px-2 rounded-full bg-emerald-100 dark:bg-emerald-950/90 text-emerald-950 dark:text-emerald-200 border-2 border-[#111111] dark:border-emerald-500/70 text-[10px] font-extrabold whitespace-nowrap">
+      <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+      MK ČR
     </span>
   );
   const unverifiedChip = (
-    <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-stone-500 dark:bg-stone-600 text-white border-2 border-[#111111] dark:border-stone-500 text-[10px] font-extrabold">
-      MK
+    <span className="inline-flex items-center gap-1 h-6 px-2 rounded-full bg-stone-200 dark:bg-stone-700 text-stone-800 dark:text-stone-100 border-2 border-[#111111] dark:border-stone-500 text-[10px] font-extrabold whitespace-nowrap">
+      <ShieldCheck className="w-3.5 h-3.5 text-stone-600 dark:text-stone-300" />
+      MK ČR
     </span>
   );
 
@@ -411,7 +426,7 @@ export const PosterByline: React.FC<{
             onClick={onLicenceClick}
             title={`${verifiedText} – zobrazit detail ověření`}
             aria-label={`${verifiedText} – zobrazit detail ověření`}
-            className="inline-flex shrink-0 cursor-pointer rounded-md hover:scale-105 hover:brightness-95 transition-transform outline-hidden focus-visible:ring-2 focus-visible:ring-[#FF5733]"
+            className="inline-flex shrink-0 cursor-pointer rounded-full hover:scale-105 hover:brightness-95 transition-transform outline-hidden focus-visible:ring-2 focus-visible:ring-[#FF5733]"
           >
             {verifiedChip}
           </button>
@@ -428,7 +443,7 @@ export const PosterByline: React.FC<{
             onClick={onLicenceClick}
             title={`${unverifiedText} – zobrazit detail ověření`}
             aria-label={`${unverifiedText} – zobrazit detail ověření`}
-            className="inline-flex shrink-0 cursor-pointer rounded-md hover:scale-105 hover:brightness-95 transition-transform outline-hidden focus-visible:ring-2 focus-visible:ring-[#FF5733]"
+            className="inline-flex shrink-0 cursor-pointer rounded-full hover:scale-105 hover:brightness-95 transition-transform outline-hidden focus-visible:ring-2 focus-visible:ring-[#FF5733]"
           >
             {unverifiedChip}
           </button>

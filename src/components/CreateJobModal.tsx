@@ -24,7 +24,7 @@ import { INVITE_RESPOND_DAYS } from '@/lib/matching';
 import { MAX_DESCRIPTION, MAX_JOB_PHOTOS, MAX_PHOTO_CAPTION } from '@/lib/limits';
 import { jobPhotoList, LEGACY_PHOTO_ID } from '@/lib/photos';
 import { HammerLogo } from './HammerLogo';
-import { ShieldCheck, CheckCircle2, UserCheck, X } from 'lucide-react';
+import { ShieldCheck, CheckCircle2, UserCheck, Trash2 } from 'lucide-react';
 
 interface CreateJobModalProps {
   onClose: () => void;
@@ -56,9 +56,9 @@ const REWARD_TYPES: { id: RewardType; label: string }[] = [
 ];
 
 const TYPE_STYLE: Record<MvpJobType, { icon: React.ComponentType<{ className?: string }>; tile: string }> = {
-  subcontract_needed: { icon: HammerLogo, tile: 'bg-emerald-600' },
-  guarantor_needed: { icon: ShieldCheck, tile: 'bg-[#FF5733]' },
-  craftsman_available: { icon: UserCheck, tile: 'bg-[#2563EB]' },
+  subcontract_needed: { icon: HammerLogo, tile: 'bg-emerald-600 text-white' },
+  guarantor_needed: { icon: ShieldCheck, tile: 'bg-[#F59E0B] text-[#111111]' },
+  craftsman_available: { icon: UserCheck, tile: 'bg-[#2563EB] text-white' },
 };
 
 export const CreateJobModal: React.FC<CreateJobModalProps> = ({
@@ -355,7 +355,7 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
                   }`}
                 >
                   <span
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border-2 border-[#111111] text-white ${tile}`}
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border-2 border-[#111111] ${tile}`}
                   >
                     <Icon className="w-5 h-5" />
                   </span>
@@ -597,9 +597,9 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
                   type="button"
                   onClick={() => removeExistingPhoto(p.id)}
                   aria-label="Odebrat fotku"
-                  className="absolute -top-2 -right-2 w-6 h-6 rounded-full border-2 border-[#111111] bg-white text-[#111111] flex items-center justify-center cursor-pointer hover:bg-red-100"
+                  className="absolute -top-2 -right-2 w-7 h-7 rounded-lg border-2 border-[#111111] dark:border-stone-400 bg-white dark:bg-[#252834] text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/60 shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] flex items-center justify-center cursor-pointer"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <Trash2 className="w-3.5 h-3.5" />
                 </button>
                 {p.id !== LEGACY_PHOTO_ID && (
                   <input
@@ -622,9 +622,9 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
                   type="button"
                   onClick={() => removeNewPhoto(p.key)}
                   aria-label="Odebrat fotku"
-                  className="absolute -top-2 -right-2 w-6 h-6 rounded-full border-2 border-[#111111] bg-white text-[#111111] flex items-center justify-center cursor-pointer hover:bg-red-100"
+                  className="absolute -top-2 -right-2 w-7 h-7 rounded-lg border-2 border-[#111111] dark:border-stone-400 bg-white dark:bg-[#252834] text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/60 shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] flex items-center justify-center cursor-pointer"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <Trash2 className="w-3.5 h-3.5" />
                 </button>
                 <input
                   type="text"
