@@ -528,7 +528,7 @@ export default function Home() {
     (filters.mineOnly ? 1 : 0);
 
   return (
-    <LicenceBadgeStyleContext.Provider value={features.licenceBadge}>
+    <LicenceBadgeStyleContext.Provider value={features.licenceBadge ?? 'pill'}>
     <div className="min-h-screen flex flex-col pb-20 md:pb-12 bg-transparent text-[#111111] dark:text-[#F8FAFC] transition-colors">
       <Header
         user={user}

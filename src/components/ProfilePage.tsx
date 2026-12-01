@@ -714,6 +714,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                       }`}
                     >
                       <LicenceMark style={opt.value} verified />
+                      <LicenceMark style={opt.value} verified={false} />
                       <span>{opt.label}</span>
                     </button>
                   );

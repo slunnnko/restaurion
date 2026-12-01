@@ -302,7 +302,7 @@ export const JobCard: React.FC<JobCardProps> = ({
               : 'bg-emerald-50 dark:bg-emerald-950/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/80 text-emerald-950 dark:text-emerald-200'
         }`}
       >
-        {contacted ? <Handshake className={btnIconCls} /> : <Check className="w-3.5 h-3.5 shrink-0" />}
+        {contacted ? <Handshake className={btnIconCls} /> : <Check className={btnIconCls} />}
         <span>{engStatus === 'accepted' ? 'Přijato' : contacted ? 'V kontaktu' : 'Zájem odeslán'}</span>
       </button>
       {!contacted && (

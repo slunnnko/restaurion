@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { X, ChevronDown, Phone, Mail, Globe, AtSign, MessageCircle, Lock, Handshake, ArrowLeft, Briefcase, ShieldCheck, BadgeCheck } from 'lucide-react';
+import { X, ChevronDown, Phone, Mail, Globe, AtSign, MessageCircle, Lock, Handshake, ArrowLeft, Briefcase, ShieldCheck, ShieldAlert, BadgeCheck, BadgeAlert } from 'lucide-react';
 import { ContactInfo, LicenceBadgeStyle } from '@/types/api';
 import { initials } from '@/lib/format';
 
@@ -403,7 +403,7 @@ export const IconTip: React.FC<{ text: string; children: React.ReactNode; classN
 /** D64: style of the licence mark, provided by page.tsx from `features.licenceBadge`. */
 export const LicenceBadgeStyleContext = React.createContext<LicenceBadgeStyle>('pill');
 
-/** D64: licence mark in one of three styles (all `h-6`); `verified` = green (found in the registry), otherwise grey. */
+/** D64: licence mark in one of three styles (all `h-6`); `verified` = green with a check (found in the registry), otherwise grey with an exclamation mark, so the state never depends on colour alone. */
 export const LicenceMark: React.FC<{ style: LicenceBadgeStyle; verified: boolean }> = ({ style, verified }) => {
   if (style === 'shield') {
     return (
@@ -412,7 +412,7 @@ export const LicenceMark: React.FC<{ style: LicenceBadgeStyle; verified: boolean
           verified ? 'bg-emerald-600' : 'bg-stone-500 dark:bg-stone-600'
         }`}
       >
-        <ShieldCheck className={badgeIconCls} />
+        {verified ? <ShieldCheck className={badgeIconCls} /> : <ShieldAlert className={badgeIconCls} />}
       </span>
     );
   }
@@ -423,7 +423,7 @@ export const LicenceMark: React.FC<{ style: LicenceBadgeStyle; verified: boolean
           verified ? 'text-emerald-600 dark:text-emerald-400' : 'text-stone-500 dark:text-stone-400'
         }`}
       >
-        <BadgeCheck className="w-6 h-6 shrink-0" />
+        {verified ? <BadgeCheck className="w-6 h-6 shrink-0" /> : <BadgeAlert className="w-6 h-6 shrink-0" />}
       </span>
     );
   }
@@ -434,7 +434,7 @@ export const LicenceMark: React.FC<{ style: LicenceBadgeStyle; verified: boolean
     </span>
   ) : (
     <span className={`${badgeCls} bg-stone-200 dark:bg-stone-700 text-stone-800 dark:text-stone-100 border-[#111111] dark:border-stone-500`}>
-      <ShieldCheck className={`${badgeIconCls} text-stone-600 dark:text-stone-300`} />
+      <ShieldAlert className={`${badgeIconCls} text-stone-600 dark:text-stone-300`} />
       MK ČR
     </span>
   );
