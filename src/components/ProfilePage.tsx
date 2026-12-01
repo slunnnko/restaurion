@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { FeatureFlags, OwnProfile } from '@/types/api';
+import { FeatureFlags, LicenceBadgeStyle, OwnProfile } from '@/types/api';
 import { api, ApiError } from '@/lib/api';
 import { CRAFT_CATEGORIES } from '@/lib/crafts';
 import { PROFILE_REGIONS } from '@/lib/regions';
@@ -19,6 +19,7 @@ import {
   secondaryBtn,
   dangerBtn,
   BackToBoardButton,
+  LicenceMark,
 } from './ui';
 import { stripTitles } from '@/lib/names';
 import { BadgeCheck, Bell, Briefcase, SlidersHorizontal } from 'lucide-react';
@@ -38,6 +39,12 @@ interface ProfilePageProps {
   features: FeatureFlags;
   onFeaturesChange: (next: FeatureFlags) => void;
 }
+
+const LICENCE_BADGE_OPTIONS: { value: LicenceBadgeStyle; label: string }[] = [
+  { value: 'pill', label: 'Štítek MK ČR' },
+  { value: 'shield', label: 'Zelený štít' },
+  { value: 'rosette', label: 'Rozeta' },
+];
 
 const Toggle: React.FC<{
   checked: boolean;
@@ -125,7 +132,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [ffError, setFfError] = useState('');
   const [ffSaved, setFfSaved] = useState(false);
 
-  const toggleFeature = async (key: keyof FeatureFlags, value: boolean) => {
+  const saveFeature = async <K extends keyof FeatureFlags>(key: K, value: FeatureFlags[K]) => {
     if (ffBusy) return;
     setFfError('');
     setFfSaved(false);
@@ -674,17 +681,45 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             <Toggle
               checked={features.splitJobFilters}
               disabled={ffBusy}
-              onChange={(v) => void toggleFeature('splitJobFilters', v)}
+              onChange={(v) => void saveFeature('splitJobFilters', v)}
               label="Rozdělené filtrování zakázek (Obory a Kraje zvlášť)"
               description="Na nástěnce zobrazí samostatný výběr oborů a krajů, ukládání výchozí preference filtru a skryje tlačítko „Moje inzeráty“ (jsou v sekci Moje zakázky)."
             />
             <Toggle
               checked={features.busyDaysWarning}
               disabled={ffBusy}
-              onChange={(v) => void toggleFeature('busyDaysWarning', v)}
+              onChange={(v) => void saveFeature('busyDaysWarning', v)}
               label="Upozornění na obsazené dny"
               description="Zobrazí pruh „V tomto termínu máš obsazeno“ na kartě zakázky a v upozorněních."
             />
+            <div>
+              <div id="licence-badge-label" className={labelCls}>
+                Značka licence u jména
+              </div>
+              <div role="radiogroup" aria-labelledby="licence-badge-label" className="flex flex-wrap gap-2">
+                {LICENCE_BADGE_OPTIONS.map((opt) => {
+                  const selected = features.licenceBadge === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      disabled={ffBusy}
+                      onClick={() => void saveFeature('licenceBadge', opt.value)}
+                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border-2 border-[#111111] dark:border-stone-500 text-xs font-extrabold transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                        selected
+                          ? 'bg-[#FEF08A] text-[#111111] shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000]'
+                          : 'bg-[#FFFDF7] dark:bg-[#121318] text-[#111111] dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#262933]'
+                      }`}
+                    >
+                      <LicenceMark style={opt.value} verified />
+                      <span>{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
           {ffError && <ErrorBox message={ffError} />}
           {ffSaved && (

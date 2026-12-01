@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import { X, ChevronDown, Phone, Mail, Globe, AtSign, MessageCircle, Lock, Handshake, ArrowLeft, Briefcase, ShieldCheck } from 'lucide-react';
-import { ContactInfo } from '@/types/api';
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import { X, ChevronDown, Phone, Mail, Globe, AtSign, MessageCircle, Lock, Handshake, ArrowLeft, Briefcase, ShieldCheck, BadgeCheck } from 'lucide-react';
+import { ContactInfo, LicenceBadgeStyle } from '@/types/api';
 import { initials } from '@/lib/format';
 
 // Sdílené třídy podle docs/UI-DESIGN.md (2px #111111 rámečky, tvrdé stíny, dark: varianty).
@@ -53,6 +53,23 @@ export const labelCls = 'block text-xs font-extrabold text-[#111111] dark:text-s
  * - Ikona v hlavičce (`headerIconBtn`) a čtvercová ikona na kartě (`cardIconBtn`) jsou přesný čtverec `w-11 h-11` (44×44 px).
  * - Info boxy na kartě (`cardInfoBox`: Odměna, Obsazeno) sdílejí jednotný padding, rádius a velikost písma.
  */
+/**
+ * Jednotná škála velikostí ikon a štítků (D64):
+ * - `badgeCls`: každý malý stavový čip / pilulka / štítek, který není tlačítko (`h-6`, text 11 px; barvy se přidávají u použití).
+ * - `badgeIconCls`: ikona uvnitř štítku, čipu, info boxu a inline meta řádku (místo, datum, odměna), `w-3.5 h-3.5`.
+ * - `btnIconCls`: ikona uvnitř každého tlačítka (`h-11`, `w-9` nástroje, položky menu), `w-4 h-4`.
+ * - `typeTileCls` + `typeTileIconCls`: dlaždice typu inzerátu `w-9 h-9` s ikonou 18 px (barvy přidává místo použití).
+ * - `overlineCls`: velký-písmenný malý popisek sekce (11 px); `labelCls` zůstává pro popisky formulářů.
+ * Ikony `w-5 h-5` jen v hlavičce, u zavíracího X modalu, v nadpisech sekcí a v navigaci. Text `9px`/`10px` jen v číselných `UnreadBadge`.
+ */
+export const badgeCls =
+  'inline-flex items-center gap-1 h-6 px-2 rounded-full border-2 text-[11px] font-extrabold leading-none whitespace-nowrap';
+export const badgeIconCls = 'w-3.5 h-3.5 shrink-0';
+export const btnIconCls = 'w-4 h-4 shrink-0';
+export const typeTileCls =
+  'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border-2 border-[#111111] dark:border-stone-500 shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000]';
+export const typeTileIconCls = 'w-[18px] h-[18px]';
+export const overlineCls = 'text-[11px] font-extrabold uppercase tracking-wider text-stone-600 dark:text-stone-400';
 const shadow2 = 'shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000]';
 const pressEffect = 'hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_#111111] transition-all';
 export const headerBtn = `inline-flex items-center justify-center gap-2 h-11 px-4 rounded-xl border-2 border-[#111111] dark:border-stone-400 ${shadow2} ${pressEffect} text-xs sm:text-sm font-extrabold cursor-pointer shrink-0`;
@@ -98,7 +115,7 @@ export const dangerBtn =
 /** D41: „Kontakt navázán“ – jedno kliknutí, bez potvrzování. */
 export const ContactButton: React.FC<{ onClick: () => void; disabled?: boolean; small?: boolean }> = ({ onClick, disabled, small }) => (
   <button type="button" disabled={disabled} onClick={onClick} className={`${secondaryBtn} ${small ? '!min-h-8 !px-2.5 !py-1' : ''}`}>
-    <Handshake className="w-3.5 h-3.5" />
+    <Handshake className={btnIconCls} />
     <span>Kontakt navázán</span>
   </button>
 );
@@ -246,17 +263,17 @@ export const ContactLinks: React.FC<{ contact: ContactInfo }> = ({ contact }) =>
     <div className="flex flex-wrap gap-1.5">
       {contact.phone && (
         <a href={`tel:${contact.phone.replace(/\s+/g, '')}`} className={contactLinkCls}>
-          <Phone className="w-3.5 h-3.5 shrink-0" />
+          <Phone className={badgeIconCls} />
           <span>{contact.phone}</span>
         </a>
       )}
       <a href={`mailto:${contact.email}`} className={contactLinkCls}>
-        <Mail className="w-3.5 h-3.5 shrink-0" />
+        <Mail className={badgeIconCls} />
         <span>{contact.email}</span>
       </a>
       {website && (
         <a href={website} target="_blank" rel="noopener noreferrer" className={contactLinkCls}>
-          <Globe className="w-3.5 h-3.5 shrink-0" />
+          <Globe className={badgeIconCls} />
           <span>Web</span>
         </a>
       )}
@@ -267,7 +284,7 @@ export const ContactLinks: React.FC<{ contact: ContactInfo }> = ({ contact }) =>
           rel="noopener noreferrer"
           className={contactLinkCls}
         >
-          <AtSign className="w-3.5 h-3.5 shrink-0" />
+          <AtSign className={badgeIconCls} />
           <span>Instagram</span>
         </a>
       )}
@@ -286,13 +303,13 @@ export const ContactLinks: React.FC<{ contact: ContactInfo }> = ({ contact }) =>
             }
           }}
         >
-          <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+          <MessageCircle className={badgeIconCls} />
           <span>{copied ? 'Zkopírováno' : `WhatsApp ${contact.whatsapp}`}</span>
         </button>
       )}
       {waDigits && (
         <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noopener noreferrer" className={contactLinkCls}>
-          <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+          <MessageCircle className={badgeIconCls} />
           <span>WhatsApp</span>
         </a>
       )}
@@ -306,7 +323,7 @@ export const ContactsOrLogin: React.FC<{ contact?: ContactInfo; onLogin: () => v
     <ContactLinks contact={contact} />
   ) : (
     <button type="button" onClick={onLogin} className={`${contactLinkCls} cursor-pointer`}>
-      <Lock className="w-3.5 h-3.5 shrink-0" />
+      <Lock className={badgeIconCls} />
       <span>Kontakty uvidíš po přihlášení</span>
     </button>
   );
@@ -383,7 +400,47 @@ export const IconTip: React.FC<{ text: string; children: React.ReactNode; classN
   );
 };
 
-/** D51, D63: byline of a listing: initials avatar, poster name and clickable licence pill `ShieldCheck` + `MK ČR` (green verified / grey unverified). */
+/** D64: style of the licence mark, provided by page.tsx from `features.licenceBadge`. */
+export const LicenceBadgeStyleContext = React.createContext<LicenceBadgeStyle>('pill');
+
+/** D64: licence mark in one of three styles (all `h-6`); `verified` = green (found in the registry), otherwise grey. */
+export const LicenceMark: React.FC<{ style: LicenceBadgeStyle; verified: boolean }> = ({ style, verified }) => {
+  if (style === 'shield') {
+    return (
+      <span
+        className={`inline-flex items-center justify-center w-6 h-6 rounded-md border-2 border-[#111111] dark:border-stone-500 text-white ${
+          verified ? 'bg-emerald-600' : 'bg-stone-500 dark:bg-stone-600'
+        }`}
+      >
+        <ShieldCheck className={badgeIconCls} />
+      </span>
+    );
+  }
+  if (style === 'rosette') {
+    return (
+      <span
+        className={`inline-flex items-center justify-center w-6 h-6 ${
+          verified ? 'text-emerald-600 dark:text-emerald-400' : 'text-stone-500 dark:text-stone-400'
+        }`}
+      >
+        <BadgeCheck className="w-6 h-6 shrink-0" />
+      </span>
+    );
+  }
+  return verified ? (
+    <span className={`${badgeCls} bg-emerald-100 dark:bg-emerald-950/90 text-emerald-950 dark:text-emerald-200 border-[#111111] dark:border-emerald-500/70`}>
+      <ShieldCheck className={`${badgeIconCls} text-emerald-700 dark:text-emerald-400`} />
+      MK ČR
+    </span>
+  ) : (
+    <span className={`${badgeCls} bg-stone-200 dark:bg-stone-700 text-stone-800 dark:text-stone-100 border-[#111111] dark:border-stone-500`}>
+      <ShieldCheck className={`${badgeIconCls} text-stone-600 dark:text-stone-300`} />
+      MK ČR
+    </span>
+  );
+};
+
+/** D51, D63, D64: byline of a listing: initials avatar, poster name and clickable licence mark (`LicenceMark`, style from `LicenceBadgeStyleContext`). */
 export const PosterByline: React.FC<{
   name: string;
   verified?: boolean;
@@ -394,20 +451,12 @@ export const PosterByline: React.FC<{
   compact?: boolean;
   className?: string;
 }> = ({ name, verified = false, unverified = false, registryName, onLicenceClick, compact = false, className = '' }) => {
+  const markStyle = useContext(LicenceBadgeStyleContext);
   const verifiedText = `Nalezeno v rejstříku MK ČR${registryName ? `: ${registryName}` : ''}`;
   const unverifiedText = 'Číslo povolení se nepodařilo ověřit v rejstříku MK ČR';
-  const verifiedChip = (
-    <span className="inline-flex items-center gap-1 h-6 px-2 rounded-full bg-emerald-100 dark:bg-emerald-950/90 text-emerald-950 dark:text-emerald-200 border-2 border-[#111111] dark:border-emerald-500/70 text-[10px] font-extrabold whitespace-nowrap">
-      <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-      MK ČR
-    </span>
-  );
-  const unverifiedChip = (
-    <span className="inline-flex items-center gap-1 h-6 px-2 rounded-full bg-stone-200 dark:bg-stone-700 text-stone-800 dark:text-stone-100 border-2 border-[#111111] dark:border-stone-500 text-[10px] font-extrabold whitespace-nowrap">
-      <ShieldCheck className="w-3.5 h-3.5 text-stone-600 dark:text-stone-300" />
-      MK ČR
-    </span>
-  );
+  const verifiedChip = <LicenceMark style={markStyle} verified />;
+  const unverifiedChip = <LicenceMark style={markStyle} verified={false} />;
+  const markRound = markStyle === 'shield' ? 'rounded-md' : 'rounded-full';
 
   return (
     <div className={`flex ${compact ? 'flex-nowrap items-center gap-2' : 'flex-wrap items-center gap-x-2.5 gap-y-1'} min-w-0 flex-1 ${className}`}>
@@ -432,7 +481,7 @@ export const PosterByline: React.FC<{
             onClick={onLicenceClick}
             title={`${verifiedText} – zobrazit detail ověření`}
             aria-label={`${verifiedText} – zobrazit detail ověření`}
-            className="inline-flex shrink-0 cursor-pointer rounded-full hover:scale-105 hover:brightness-95 transition-transform outline-hidden focus-visible:ring-2 focus-visible:ring-[#FF5733]"
+            className={`inline-flex shrink-0 cursor-pointer ${markRound} hover:scale-105 hover:brightness-95 transition-transform outline-hidden focus-visible:ring-2 focus-visible:ring-[#FF5733]`}
           >
             {verifiedChip}
           </button>
@@ -449,7 +498,7 @@ export const PosterByline: React.FC<{
             onClick={onLicenceClick}
             title={`${unverifiedText} – zobrazit detail ověření`}
             aria-label={`${unverifiedText} – zobrazit detail ověření`}
-            className="inline-flex shrink-0 cursor-pointer rounded-full hover:scale-105 hover:brightness-95 transition-transform outline-hidden focus-visible:ring-2 focus-visible:ring-[#FF5733]"
+            className={`inline-flex shrink-0 cursor-pointer ${markRound} hover:scale-105 hover:brightness-95 transition-transform outline-hidden focus-visible:ring-2 focus-visible:ring-[#FF5733]`}
           >
             {unverifiedChip}
           </button>

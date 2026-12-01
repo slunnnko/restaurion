@@ -24,18 +24,34 @@ test('parseFeatureFlags reads known booleans and ignores unknown or non-boolean 
   assert.deepEqual(parsed, {
     splitJobFilters: true,
     busyDaysWarning: false,
+    licenceBadge: 'pill',
   });
+});
+
+test('licenceBadge defaults to pill, parse keeps a valid stored value and ignores an invalid one (D64)', () => {
+  assert.equal(BASE_FEATURE_FLAGS.licenceBadge, 'pill');
+  assert.equal(parseFeatureFlags(JSON.stringify({ licenceBadge: 'rosette' })).licenceBadge, 'rosette');
+  assert.equal(parseFeatureFlags(JSON.stringify({ licenceBadge: 'gold' })).licenceBadge, 'pill');
+  assert.equal(parseFeatureFlags(JSON.stringify({ licenceBadge: true })).licenceBadge, 'pill');
+});
+
+test('mergeFeatureFlags accepts a valid licenceBadge and rejects invalid values (D64)', () => {
+  const ok = mergeFeatureFlags(BASE_FEATURE_FLAGS, { licenceBadge: 'shield' });
+  assert.equal(ok.ok, true);
+  if (ok.ok) assert.equal(ok.next.licenceBadge, 'shield');
+  assert.equal(mergeFeatureFlags(BASE_FEATURE_FLAGS, { licenceBadge: 'gold' }).ok, false);
+  assert.equal(mergeFeatureFlags(BASE_FEATURE_FLAGS, { licenceBadge: true }).ok, false);
 });
 
 test('mergeFeatureFlags merges valid partial updates and preserves untouched flags', () => {
   const step1 = mergeFeatureFlags(BASE_FEATURE_FLAGS, { splitJobFilters: true });
   assert.equal(step1.ok, true);
   if (step1.ok) {
-    assert.deepEqual(step1.next, { splitJobFilters: true, busyDaysWarning: false });
+    assert.deepEqual(step1.next, { splitJobFilters: true, busyDaysWarning: false, licenceBadge: 'pill' });
     const step2 = mergeFeatureFlags(step1.next, { busyDaysWarning: true });
     assert.equal(step2.ok, true);
     if (step2.ok) {
-      assert.deepEqual(step2.next, { splitJobFilters: true, busyDaysWarning: true });
+      assert.deepEqual(step2.next, { splitJobFilters: true, busyDaysWarning: true, licenceBadge: 'pill' });
     }
   }
 });

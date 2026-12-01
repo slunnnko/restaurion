@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Invitation, MvpJobType } from '@/types/api';
 import { api, ApiError } from '@/lib/api';
 import { formatRange, formatShortDay, rewardDisplay } from '@/lib/format';
-import { ErrorBox, ContactLinks, ContactButton, NoDealButton, primaryBtn, secondaryBtn, dangerBtn } from './ui';
+import { ErrorBox, ContactLinks, ContactButton, NoDealButton, primaryBtn, secondaryBtn, dangerBtn, badgeCls, badgeIconCls, typeTileCls, typeTileIconCls, overlineCls } from './ui';
 import { engagementBadge } from './engagementStatus';
 import { WithdrawModal } from './WithdrawModal';
 import { HammerLogo } from './HammerLogo';
@@ -100,27 +100,27 @@ export const InvitationsList: React.FC<InvitationsListProps> = ({ onChanged, onL
             >
               <div className="flex items-start gap-3">
                 <span
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border-2 border-[#111111] ${info.tile}`}
+                  className={`${typeTileCls} ${info.tile}`}
                   title={info.label}
                 >
-                  <Icon className="w-5 h-5" />
+                  <Icon className={typeTileIconCls} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-stone-600 dark:text-stone-400">
+                  <div className={overlineCls}>
                     {info.label}
                   </div>
                   <h4 className="font-serif font-bold text-base text-[#111111] dark:text-white leading-snug break-words">{job.title}</h4>
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-stone-800 dark:text-stone-300">
                     <span className="inline-flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 shrink-0" />
+                      <Calendar className={badgeIconCls} />
                       Termín: {formatRange(job.dateFrom, job.dateTo)}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 shrink-0" />
+                      <MapPin className={badgeIconCls} />
                       {job.city}
                     </span>
                     <span className="inline-flex items-center gap-1.5 min-w-0">
-                      <Coins className="w-3.5 h-3.5 shrink-0" />
+                      <Coins className={badgeIconCls} />
                       <span className="break-words">{reward.headline}</span>
                     </span>
                   </div>
@@ -137,7 +137,7 @@ export const InvitationsList: React.FC<InvitationsListProps> = ({ onChanged, onL
               <div className="mt-2.5 text-xs font-extrabold text-[#111111] dark:text-stone-100">
                 {ended ? (
                   <span
-                    className={`inline-block px-2.5 py-0.5 rounded-full border-2 border-[#111111] dark:border-stone-400 text-[11px] font-extrabold ${endedBadge.cls}`}
+                    className={`${badgeCls} border-[#111111] dark:border-stone-400 ${endedBadge.cls}`}
                   >
                     {endedBadge.label}
                   </span>
@@ -145,7 +145,7 @@ export const InvitationsList: React.FC<InvitationsListProps> = ({ onChanged, onL
                   <span className="text-emerald-800 dark:text-emerald-300">Potvrzeno</span>
                 ) : contacted ? (
                   <span
-                    className={`inline-block px-2.5 py-0.5 rounded-full border-2 border-[#111111] dark:border-stone-400 text-[11px] font-extrabold ${
+                    className={`${badgeCls} border-[#111111] dark:border-stone-400 ${
                       engagementBadge({ status: 'pending', contactedAt: inv.contactedAt }).cls
                     }`}
                   >

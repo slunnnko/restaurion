@@ -20,6 +20,9 @@ import {
   primaryBtn,
   secondaryBtn,
   removeIconBtnSm,
+  btnIconCls,
+  typeTileCls,
+  typeTileIconCls,
 } from './ui';
 import { INVITE_RESPOND_DAYS } from '@/lib/matching';
 import { MAX_DESCRIPTION, MAX_JOB_PHOTOS, MAX_PHOTO_CAPTION } from '@/lib/limits';
@@ -356,9 +359,9 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
                   }`}
                 >
                   <span
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border-2 border-[#111111] ${tile}`}
+                    className={`${typeTileCls} ${tile}`}
                   >
-                    <Icon className="w-5 h-5" />
+                    <Icon className={typeTileIconCls} />
                   </span>
                   <span className="min-w-0">
                     <span className="block text-xs font-extrabold text-[#111111] dark:text-white">{t.label}</span>
@@ -600,7 +603,7 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
                   aria-label="Odebrat fotku"
                   className={`absolute -top-2 -right-2 ${removeIconBtnSm}`}
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className={btnIconCls} />
                 </button>
                 {p.id !== LEGACY_PHOTO_ID && (
                   <input
@@ -625,7 +628,7 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
                   aria-label="Odebrat fotku"
                   className={`absolute -top-2 -right-2 ${removeIconBtnSm}`}
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className={btnIconCls} />
                 </button>
                 <input
                   type="text"

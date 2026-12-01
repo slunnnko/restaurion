@@ -21,6 +21,12 @@ import {
   hoverRevealCls,
   removeIconBtn,
   removeSegmentCls,
+  badgeCls,
+  badgeIconCls,
+  btnIconCls,
+  typeTileCls,
+  typeTileIconCls,
+  overlineCls,
 } from './ui';
 import { engagementBadge } from './engagementStatus';
 import { ActionMenu, MenuAction } from './ActionMenu';
@@ -73,25 +79,24 @@ interface JobCardProps {
   showBusyDays?: boolean;
 }
 
-const tileShadowBorder = 'border-2 border-[#111111] shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000]';
 
 // subcontract_needed: smaragdová + kladívko; guarantor_needed: jantarová + štít (D63); craftsman_available: modrá + človíček (závazný design contract)
 const TYPE_INFO = {
   subcontract_needed: {
     label: 'Hledám subdodavatele',
-    tileClass: `bg-emerald-600 text-white ${tileShadowBorder}`,
+    tileClass: `bg-emerald-600 text-white`,
     topStripClass: 'bg-emerald-500',
     icon: HammerLogo,
   },
   guarantor_needed: {
     label: 'Hledám zaštítění licencí MK ČR',
-    tileClass: `bg-[#F59E0B] text-[#111111] ${tileShadowBorder}`,
+    tileClass: `bg-[#F59E0B] text-[#111111]`,
     topStripClass: 'bg-[#F59E0B]',
     icon: ShieldCheck,
   },
   craftsman_available: {
     label: 'Nabízím se',
-    tileClass: `bg-[#2563EB] text-white ${tileShadowBorder}`,
+    tileClass: `bg-[#2563EB] text-white`,
     topStripClass: 'bg-[#2563EB]',
     icon: UserCheck,
   },
@@ -199,7 +204,7 @@ export const JobCard: React.FC<JobCardProps> = ({
       className={`${cardActionBtn} whitespace-nowrap text-[#111111] bg-[#FEF08A] hover:bg-[#FDE047] border-[#111111] dark:border-[#111111]`}
     >
       <span>{primaryLabel}</span>
-      <ArrowRight className="w-3.5 h-3.5" />
+      <ArrowRight className={btnIconCls} />
     </button>
   ) : null;
 
@@ -297,7 +302,7 @@ export const JobCard: React.FC<JobCardProps> = ({
               : 'bg-emerald-50 dark:bg-emerald-950/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/80 text-emerald-950 dark:text-emerald-200'
         }`}
       >
-        {contacted ? <Handshake className="w-3.5 h-3.5 shrink-0" /> : <Check className="w-3.5 h-3.5 shrink-0" />}
+        {contacted ? <Handshake className={btnIconCls} /> : <Check className="w-3.5 h-3.5 shrink-0" />}
         <span>{engStatus === 'accepted' ? 'Přijato' : contacted ? 'V kontaktu' : 'Zájem odeslán'}</span>
       </button>
       {!contacted && (
@@ -360,8 +365,8 @@ export const JobCard: React.FC<JobCardProps> = ({
               className="aspect-[16/9] w-full object-cover rounded-t-[14px] border-b-2 border-[#111111] dark:border-stone-500 bg-stone-200 dark:bg-[#252834]"
             />
             {photoCount > 1 && (
-              <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border-2 border-[#111111] bg-[#FFFDF7] text-[#111111] text-[11px] font-extrabold shadow-[2px_2px_0px_#111111]">
-                <Images className="w-3.5 h-3.5" />+{photoCount - 1}
+              <span className={`${badgeCls} absolute bottom-2.5 right-2.5 border-[#111111] bg-[#FFFDF7] text-[#111111] shadow-[2px_2px_0px_#111111]`}>
+                <Images className={badgeIconCls} />+{photoCount - 1}
               </span>
             )}
           </button>
@@ -370,8 +375,8 @@ export const JobCard: React.FC<JobCardProps> = ({
         <div className="p-5 pb-0 flex flex-col gap-3">
           <div className={`flex items-start gap-3 ${actions.length > 0 && !job.imageUrl ? 'pr-12' : ''}`}>
             <IconTip text={info.label} className="mt-0.5">
-              <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${info.tileClass}`}>
-                <BadgeIcon className="w-[18px] h-[18px]" />
+              <span className={`${typeTileCls} ${info.tileClass}`}>
+                <BadgeIcon className={typeTileIconCls} />
               </span>
             </IconTip>
             <h3 className="font-serif font-bold text-lg text-[#111111] dark:text-white leading-snug break-words min-w-0">
@@ -396,11 +401,11 @@ export const JobCard: React.FC<JobCardProps> = ({
             {isCulturalMonument ? (
               <IconTip text={job.monumentStatus === 'national_monument' ? 'Národní kulturní památka' : 'Kulturní památka'}>
                 <span className="w-6 h-6 rounded-md flex items-center justify-center bg-[#FEF08A] border-2 border-[#111111] dark:border-[#FEF08A]/60">
-                  <Church className="w-3.5 h-3.5 text-[#111111]" />
+                  <Church className={`${badgeIconCls} text-[#111111]`} />
                 </span>
               </IconTip>
             ) : (
-              <MapPin className="w-3.5 h-3.5 text-[#111111] dark:text-stone-400 shrink-0" />
+              <MapPin className={`${badgeIconCls} text-[#111111] dark:text-stone-400 shrink-0`} />
             )}
             <span className="font-extrabold text-[#111111] dark:text-white break-words min-w-0">{placeLabel(job.monumentName, job.city)}</span>
           </div>
@@ -422,7 +427,7 @@ export const JobCard: React.FC<JobCardProps> = ({
 
       <div className="p-5 pt-3.5 rounded-b-[14px] border-t-2 border-[#111111]/15 dark:border-stone-700 bg-[#FFFDF7]/60 dark:bg-[#15171E]">
         <div className="flex items-center gap-1.5 text-xs text-stone-800 dark:text-stone-300 mb-2.5">
-          <Calendar className="w-3.5 h-3.5 text-[#111111] dark:text-stone-400 shrink-0" />
+          <Calendar className={`${badgeIconCls} text-[#111111] dark:text-stone-400 shrink-0`} />
           <span className="font-semibold">
             {isOffer ? 'Volno' : 'Termín'}: {formatRange(job.dateFrom, job.dateTo)}
           </span>
@@ -430,7 +435,7 @@ export const JobCard: React.FC<JobCardProps> = ({
 
         {showBusyDays && !isOffer && !job.isMine && job.myBusyDays !== undefined && job.myBusyDays > 0 && (
           <div className={`${cardInfoBox} bg-[#FEF08A]/50 dark:bg-[#FEF08A]/15 border-[#111111] dark:border-[#FEF08A]/50 mb-2.5`}>
-            <CalendarOff className="w-4 h-4 text-[#111111] dark:text-[#FEF08A] shrink-0 mt-0.5" />
+            <CalendarOff className={`${badgeIconCls} text-[#111111] dark:text-[#FEF08A] mt-0.5`} />
             <div className="min-w-0 flex-1 leading-snug">
               <span className="text-[11px] font-bold text-stone-600 dark:text-[#FEF08A]/80 mr-1.5">Obsazeno:</span>
               <span className="font-extrabold text-[#111111] dark:text-[#FEF08A] break-words">
@@ -442,7 +447,7 @@ export const JobCard: React.FC<JobCardProps> = ({
 
         {/* D51: na kartě jen suma, rozsah („Co je v ceně“) je v detailu */}
         <div className={`${cardInfoBox} bg-emerald-50 dark:bg-emerald-950/60 border-[#111111] dark:border-emerald-500/50 mb-3.5`}>
-          <Coins className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+          <Coins className={`${badgeIconCls} text-emerald-700 dark:text-emerald-400 mt-0.5`} />
           <div className="min-w-0 flex-1 leading-snug">
             <span className="text-[11px] font-bold text-stone-600 dark:text-emerald-300/80 mr-1.5">{isOffer ? 'Moje sazba:' : 'Odměna:'}</span>
             <span className="font-extrabold text-emerald-950 dark:text-emerald-200 break-words">
@@ -454,7 +459,7 @@ export const JobCard: React.FC<JobCardProps> = ({
         {/* Akce nad spodním řádkem (pozvánky, nabídky, případně vrácení odstoupení; zájemci vlastního inzerátu jsou v detailu) */}
         {job.isMine ? null : isInvitedToMe ? (
           <div className="mb-3">
-            <div className="text-[11px] font-extrabold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-1.5">
+            <div className={`${overlineCls} mb-1.5`}>
               Pozvánka od zadavatele
             </div>
             {inviteExpired ? (
@@ -466,7 +471,7 @@ export const JobCard: React.FC<JobCardProps> = ({
                   <ContactButton disabled={busy} onClick={() => void decideInvite('contact')} />
                   {job.posterContact && (
                     <button type="button" onClick={openInterestModal} className={secondaryBtn}>
-                      <Phone className="w-3.5 h-3.5" />
+                      <Phone className={btnIconCls} />
                       <span>Kontakt</span>
                     </button>
                   )}
@@ -477,7 +482,7 @@ export const JobCard: React.FC<JobCardProps> = ({
                 {contacted ? (
                   <div className="mb-2">
                     <span
-                      className={`inline-block px-2.5 py-0.5 rounded-full border-2 border-[#111111] dark:border-stone-400 text-[11px] font-extrabold ${
+                      className={`${badgeCls} border-[#111111] dark:border-stone-400 ${
                         engagementBadge({ status: 'pending', contactedAt: eng?.contactedAt }).cls
                       }`}
                     >
@@ -507,7 +512,7 @@ export const JobCard: React.FC<JobCardProps> = ({
                   )}
                   {job.posterContact && (
                     <button type="button" onClick={openInterestModal} className={secondaryBtn}>
-                      <Phone className="w-3.5 h-3.5" />
+                      <Phone className={btnIconCls} />
                       <span>Kontakt</span>
                     </button>
                   )}
@@ -530,7 +535,7 @@ export const JobCard: React.FC<JobCardProps> = ({
                     onClick={openInterestModal}
                     className="inline-flex items-center gap-1.5 min-h-9 px-3 py-1 rounded-xl text-xs font-extrabold bg-emerald-50 dark:bg-emerald-950/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/80 text-emerald-950 dark:text-emerald-200 border-2 border-[#111111] dark:border-stone-400 shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] cursor-pointer"
                   >
-                    <Check className="w-3.5 h-3.5 shrink-0" />
+                    <Check className={btnIconCls} />
                     <span>Zájem odeslán</span>
                   </button>
                   <button
@@ -554,7 +559,7 @@ export const JobCard: React.FC<JobCardProps> = ({
                     >
                       <span className="truncate max-w-[10rem]">{i.jobTitle}</span>
                       <span
-                        className={`px-2 py-0.5 rounded-full border border-[#111111] dark:border-stone-400 text-[10px] font-extrabold ${
+                        className={`${badgeCls} border-[#111111] dark:border-stone-400 ${
                           engagementBadge({ ...i, initiatedBy: 'poster' }).cls
                         }`}
                       >

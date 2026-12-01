@@ -15,6 +15,8 @@ import {
   primaryBtn,
   secondaryBtn,
   dangerBtn,
+  badgeCls,
+  btnIconCls,
 } from './ui';
 import { iconBtn } from './ActionMenu';
 import { DirectoryCard } from './DirectoryCard';
@@ -112,7 +114,7 @@ export const EngagementDetailModal: React.FC<EngagementDetailModalProps> = ({ jo
       {view === 'profile' ? (
         <div className="space-y-3">
           <button type="button" onClick={() => setView('detail')} className={secondaryBtn}>
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className={btnIconCls} />
             <span>Zpět na detail</span>
           </button>
           <DirectoryCard entry={{ ...x.worker, contact: x.workerContact }} onLogin={() => undefined} />
@@ -124,7 +126,7 @@ export const EngagementDetailModal: React.FC<EngagementDetailModalProps> = ({ jo
           {(!isOffer || ended) && (
             <div>
               <span
-                className={`inline-block px-2.5 py-0.5 rounded-full border-2 border-[#111111] dark:border-stone-400 text-[11px] font-extrabold ${badge.cls}`}
+                className={`${badgeCls} border-[#111111] dark:border-stone-400 ${badge.cls}`}
               >
                 {badge.label}
               </span>

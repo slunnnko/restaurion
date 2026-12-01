@@ -12,6 +12,9 @@ import {
   safeHttpUrl,
   secondaryBtn,
   textareaCls,
+  badgeIconCls,
+  btnIconCls,
+  overlineCls,
 } from './ui';
 import { BadgeCheck, CheckCircle2, ExternalLink, Flag, Info, Lock, Send } from 'lucide-react';
 
@@ -126,7 +129,7 @@ export const LicenceDetailModal: React.FC<LicenceDetailModalProps> = ({
           MK
         </span>
         <div className="min-w-0">
-          <div className="text-[11px] font-extrabold uppercase tracking-wider text-stone-600 dark:text-stone-400">
+          <div className={overlineCls}>
             Ověření povolení MK ČR
           </div>
           <h2
@@ -175,7 +178,7 @@ export const LicenceDetailModal: React.FC<LicenceDetailModalProps> = ({
       ) : (
         <div className="p-4 rounded-xl bg-stone-100 dark:bg-[#252834] border-2 border-[#111111] dark:border-stone-500 text-xs sm:text-sm space-y-2 mb-4">
           <div className="flex items-start gap-2 font-extrabold text-[#111111] dark:text-stone-100">
-            <Info className="w-4 h-4 shrink-0 mt-0.5 text-stone-600 dark:text-stone-300" />
+            <Info className={`${badgeIconCls} mt-0.5 text-stone-600 dark:text-stone-300`} />
             <span>Nepodařilo se automaticky ověřit v rejstříku MK ČR</span>
           </div>
           <p className="text-xs font-medium text-stone-700 dark:text-stone-300 leading-relaxed">
@@ -212,7 +215,7 @@ export const LicenceDetailModal: React.FC<LicenceDetailModalProps> = ({
       <div className="pt-4 border-t-2 border-[#111111]/15 dark:border-stone-700">
         {sent ? (
           <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border-2 border-[#111111] dark:border-emerald-500/60 flex items-start gap-2.5 text-xs font-bold text-emerald-950 dark:text-emerald-100">
-            <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+            <CheckCircle2 className={`${badgeIconCls} text-emerald-700 dark:text-emerald-400 mt-0.5`} />
             <span>Děkujeme, hlášení jsme odeslali správci. Podíváme se na to.</span>
           </div>
         ) : !isLoggedIn ? (
@@ -228,7 +231,7 @@ export const LicenceDetailModal: React.FC<LicenceDetailModalProps> = ({
               }}
               className={secondaryBtn}
             >
-              <Lock className="w-3.5 h-3.5 shrink-0" />
+              <Lock className={btnIconCls} />
               <span>Přihlásit se a nahlásit problém</span>
             </button>
           </div>
@@ -238,7 +241,7 @@ export const LicenceDetailModal: React.FC<LicenceDetailModalProps> = ({
               Něco nesedí nebo potřebuje opravit?
             </span>
             <button type="button" onClick={() => setReportOpen(true)} className={secondaryBtn}>
-              <Flag className="w-3.5 h-3.5 shrink-0" />
+              <Flag className={btnIconCls} />
               <span>Nahlásit správci</span>
             </button>
           </div>
@@ -278,7 +281,7 @@ export const LicenceDetailModal: React.FC<LicenceDetailModalProps> = ({
                 Zrušit
               </button>
               <button type="submit" disabled={sending || noteLen < 5} className={primaryBtn}>
-                <Send className="w-3.5 h-3.5 shrink-0" />
+                <Send className={btnIconCls} />
                 <span>{sending ? 'Odesílám…' : 'Odeslat správci'}</span>
               </button>
             </div>

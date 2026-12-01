@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { PublicJob } from '@/types/api';
 import { api, ApiError } from '@/lib/api';
-import { ModalShell, ContactBox, FieldError, ErrorBox, textareaCls, labelCls, primaryBtn, secondaryBtn } from './ui';
+import { ModalShell, ContactBox, FieldError, ErrorBox, textareaCls, labelCls, primaryBtn, secondaryBtn, badgeIconCls, btnIconCls } from './ui';
 import { Send, CheckCircle2, Church } from 'lucide-react';
 
 interface RespondModalProps {
@@ -103,7 +103,7 @@ export const RespondModal: React.FC<RespondModalProps> = ({ job, onClose, onSubm
 
           {isMonument && (
             <div className="mb-4 p-3 bg-[#FEF08A]/60 dark:bg-[#FEF08A]/15 rounded-xl border-2 border-[#111111] dark:border-[#FEF08A]/60 text-xs text-[#111111] dark:text-stone-100 font-medium flex items-start gap-2">
-              <Church className="w-4 h-4 text-[#111111] dark:text-[#FEF08A] shrink-0 mt-0.5" />
+              <Church className={`${badgeIconCls} text-[#111111] dark:text-[#FEF08A] mt-0.5`} />
               <span>
                 Tato zakázka se týká kulturní památky. Spolupráce probíhá pod odborným vedením licencovaného restaurátora s povolením MK ČR.
               </span>
@@ -138,7 +138,7 @@ export const RespondModal: React.FC<RespondModalProps> = ({ job, onClose, onSubm
                 Zrušit
               </button>
               <button type="submit" disabled={isSending} className={primaryBtn}>
-                <Send className="w-3.5 h-3.5" />
+                <Send className={btnIconCls} />
                 <span>{isSending ? 'Odesílám…' : isOffer ? 'Poptat spolupráci' : 'Odeslat zájem'}</span>
               </button>
             </div>

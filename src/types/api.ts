@@ -269,11 +269,16 @@ export interface NotificationItem {
   actorName?: string;
 }
 
+/** D64: style of the licence mark next to the poster name. */
+export type LicenceBadgeStyle = 'pill' | 'shield' | 'rosette';
+
 export interface FeatureFlags {
   /** Split board filtering: separate Obory & Kraje panels, saved default filter preference, no "Moje inzeráty" button (D62). */
   splitJobFilters: boolean;
   /** "V tomto termínu máš X obsazeno" banner on JobCard and NotificationsPanel (D58, runtime-toggleable in D62). */
   busyDaysWarning: boolean;
+  /** Style of the licence mark next to the poster name: pill (default), shield or rosette (D64, admin-switchable). */
+  licenceBadge: LicenceBadgeStyle;
 }
 
 // ---- Endpoints ----
@@ -373,5 +378,5 @@ export interface FeatureFlags {
 // GET  /api/notifications                   → { items: NotificationItem[], unread: number }
 // POST /api/notifications/read {ids?: string[]} (no ids = all) → { unread: number }
 // GET  /api/features                        → { features: FeatureFlags } (public; reads site_settings.feature_flags merged with defaults, D62)
-// PUT  /api/features {features: Partial<FeatureFlags>} → { ok: true, features: FeatureFlags } (ADMIN_EMAILS only: 401/403; 400 on unknown key or non-boolean value, D62)
+// PUT  /api/features {features: Partial<FeatureFlags>} → { ok: true, features: FeatureFlags } (ADMIN_EMAILS only: 401/403; 400 on unknown key or invalid value; licenceBadge is 'pill' | 'shield' | 'rosette', D62/D64)
 // Errors: { error: string, fieldErrors?: Record<string,string> } with 400/401/403/404/409/429/503.

@@ -16,7 +16,7 @@ import { NotificationsPanel } from '@/components/NotificationsPanel';
 import { ProfilePage } from '@/components/ProfilePage';
 import { MyJobsPage } from '@/components/MyJobsPage';
 import { LegalNoticeModal } from '@/components/LegalNoticeModal';
-import { BackToBoardButton, ErrorBox } from '@/components/ui';
+import { BackToBoardButton, ErrorBox, LicenceBadgeStyleContext, badgeCls } from '@/components/ui';
 import { HammerLogo } from '@/components/HammerLogo';
 import { FilterState } from '@/types';
 import { OwnProfile, PublicJob, NotificationItem, DirectoryEntry, ThemePreference, FeatureFlags } from '@/types/api';
@@ -44,7 +44,7 @@ const initialFilters: FilterState = {
   mineOnly: false,
 };
 
-const badgeCls =
+const heroBadgeCls =
   'inline-flex items-center gap-2 bg-white dark:bg-[#252834] px-3 py-1.5 rounded-xl border-2 border-[#111111] dark:border-stone-500 shadow-[2px_2px_0px_#111111]';
 
 type Tab = 'jobs' | 'offers' | 'directory';
@@ -528,6 +528,7 @@ export default function Home() {
     (filters.mineOnly ? 1 : 0);
 
   return (
+    <LicenceBadgeStyleContext.Provider value={features.licenceBadge}>
     <div className="min-h-screen flex flex-col pb-20 md:pb-12 bg-transparent text-[#111111] dark:text-[#F8FAFC] transition-colors">
       <Header
         user={user}
@@ -615,7 +616,7 @@ export default function Home() {
                     'Ověřování licencí MK ČR',
                     'Přímý kontakt',
                   ].map((text) => (
-                    <div key={text} className={badgeCls}>
+                    <div key={text} className={heroBadgeCls}>
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       <span>{text}</span>
                     </div>
@@ -661,7 +662,7 @@ export default function Home() {
                       <Icon className="w-4 h-4" />
                       <span>{t.label}</span>
                       {t.count !== null && (
-                        <span className="text-xs px-2 py-0.5 rounded-full font-extrabold border bg-white text-[#111111] border-[#111111]">
+                        <span className={`${badgeCls} bg-white text-[#111111] border-[#111111]`}>
                           {t.count}
                         </span>
                       )}
@@ -940,5 +941,6 @@ export default function Home() {
 
       {isVopOpen && <LegalNoticeModal isOpen={isVopOpen} onClose={() => setIsVopOpen(false)} />}
     </div>
+    </LicenceBadgeStyleContext.Provider>
   );
 }

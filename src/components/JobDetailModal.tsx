@@ -8,7 +8,7 @@ import { jobPhotoList, LEGACY_PHOTO_ID } from '@/lib/photos';
 import { MAX_PHOTO_CAPTION } from '@/lib/limits';
 import { ApiError } from '@/lib/api';
 import { deleteJobPhoto, setJobPhotoCaption } from '@/lib/image';
-import { ContactsOrLogin, IconTip, PosterByline, editIconBtn, removeIconBtn } from './ui';
+import { ContactsOrLogin, IconTip, PosterByline, editIconBtn, removeIconBtn, badgeIconCls, btnIconCls, typeTileCls, typeTileIconCls } from './ui';
 import { InterestedList } from './InterestedList';
 import { MapPin, Calendar, Coins, Church, Check, ArrowRight, ChevronLeft, ChevronRight, X, Trash2, Pencil } from 'lucide-react';
 
@@ -158,8 +158,8 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: jobProp, ty
 
         <div className="flex items-start gap-3 mb-3">
           <IconTip text={typeInfo.label} className="mt-0.5">
-            <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${typeInfo.tileClass}`}>
-              <BadgeIcon className="w-[18px] h-[18px]" />
+            <span className={`${typeTileCls} ${typeInfo.tileClass}`}>
+              <BadgeIcon className={typeTileIconCls} />
             </span>
           </IconTip>
           <h2 id="job-detail-title" className="font-serif font-bold text-xl sm:text-2xl text-[#111111] dark:text-white leading-snug break-words min-w-0">
@@ -182,11 +182,11 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: jobProp, ty
           {isCulturalMonument ? (
             <IconTip text={job.monumentStatus === 'national_monument' ? 'Národní kulturní památka' : 'Kulturní památka'}>
               <span className="w-6 h-6 rounded-md flex items-center justify-center bg-[#FEF08A] border-2 border-[#111111] dark:border-[#FEF08A]/60">
-                <Church className="w-3.5 h-3.5 text-[#111111]" />
+                <Church className={`${badgeIconCls} text-[#111111]`} />
               </span>
             </IconTip>
           ) : (
-            <MapPin className="w-3.5 h-3.5 shrink-0" />
+            <MapPin className={badgeIconCls} />
           )}
           <span className="font-extrabold text-[#111111] dark:text-white break-words min-w-0">
             {place}
@@ -301,7 +301,7 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: jobProp, ty
         )}
 
         <div className="flex items-center gap-1.5 text-xs text-stone-800 dark:text-stone-300 mb-3">
-          <Calendar className="w-3.5 h-3.5 shrink-0" />
+          <Calendar className={badgeIconCls} />
           <span className="font-semibold">
             {isOffer ? 'Volno' : 'Termín'}: {formatRange(job.dateFrom, job.dateTo)}
           </span>
@@ -309,7 +309,7 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: jobProp, ty
 
         <div className="rounded-xl border-2 border-[#111111] dark:border-emerald-500/50 bg-emerald-50 dark:bg-emerald-950/60 p-4 mb-4">
           <div className="flex items-center gap-2 mb-1">
-            <Coins className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+            <Coins className={`${badgeIconCls} text-emerald-700 dark:text-emerald-400`} />
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-stone-600 dark:text-emerald-300/80">{isOffer ? 'Moje sazba' : 'Odměna'}</span>
           </div>
           <div className="font-serif text-xl font-bold text-emerald-950 dark:text-emerald-200 break-words">{reward.headline}</div>
@@ -353,7 +353,7 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: jobProp, ty
               className="inline-flex items-center justify-center gap-1.5 w-full min-h-12 px-4 py-2 rounded-xl text-sm sm:text-base font-extrabold text-[#111111] bg-[#FEF08A] hover:bg-[#FDE047] border-2 border-[#111111] shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_#111111] active:scale-95 transition-all cursor-pointer"
             >
               <span>{primaryAction.label}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className={btnIconCls} />
             </button>
           </div>
         )}

@@ -140,7 +140,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({
                     {n.type === 'invite_declined' ? 'Zpráva od řemeslníka' : 'Zpráva od zadavatele'}: {n.reason}
                   </div>
                 )}
-                <div className="mt-1 text-[10px] font-semibold text-stone-500 dark:text-stone-400">
+                <div className="mt-1 text-[11px] font-semibold text-stone-500 dark:text-stone-400">
                   {n.createdAt.slice(0, 16).replace('T', ' ')}
                 </div>
               </button>

@@ -897,6 +897,14 @@ api - GET /api/features
 eq "public GET /api/features reflects persisted flag" "$CODE/$(echo "$BODY" | jq -r '.features.splitJobFilters')" "200/true"
 api admin PUT /api/features '{"features":{"splitJobFilters":false}}'
 eq "admin PUT restores splitJobFilters false -> 200" "$CODE/$(echo "$BODY" | jq -r '.features.splitJobFilters')" "200/false"
+api - GET /api/features
+eq "anon GET /api/features licenceBadge defaults to pill (D64)" "$(echo "$BODY" | jq -r '.features.licenceBadge')" "pill"
+api admin PUT /api/features '{"features":{"licenceBadge":"rosette"}}'
+eq "admin PUT licenceBadge rosette -> 200" "$CODE/$(echo "$BODY" | jq -r '.features.licenceBadge')" "200/rosette"
+api admin PUT /api/features '{"features":{"licenceBadge":"gold"}}'
+eq "admin PUT invalid licenceBadge -> 400" "$CODE" 400
+api admin PUT /api/features '{"features":{"licenceBadge":"pill"}}'
+eq "admin PUT restores licenceBadge pill -> 200" "$CODE/$(echo "$BODY" | jq -r '.features.licenceBadge')" "200/pill"
 
 echo "== removed routes"
 for p in "GET /api/settings" "GET /api/admin/verify" "POST /api/admin/verify" "POST /api/jobs/manage" "GET /api/jobs/manage" "POST /api/licenses/verify" "GET /api/photos/x" "GET /api/licence/request" "GET /api/admin/licence-requests"; do

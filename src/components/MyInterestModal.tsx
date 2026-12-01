@@ -10,6 +10,7 @@ import {
   NoDealButton,
   dangerBtn,
   secondaryBtn,
+  badgeCls,
 } from './ui';
 import { engagementBadge } from './engagementStatus';
 
@@ -50,7 +51,7 @@ export const MyInterestModal: React.FC<MyInterestModalProps> = ({
     <ModalShell onClose={onClose} maxWidth="max-w-lg" labelledBy="my-interest-title">
       <div className="mb-4 pr-10">
         <span
-          className={`inline-block px-2.5 py-0.5 rounded-full border-2 border-[#111111] dark:border-stone-400 text-[11px] font-extrabold mb-2 ${badge.cls}`}
+          className={`${badgeCls} border-[#111111] dark:border-stone-400 mb-2 ${badge.cls}`}
         >
           {badge.label}
         </span>

@@ -35,14 +35,14 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     <div className="flex items-center justify-around">
       <button onClick={onBoard} className={`${itemBase} ${active === 'board' ? itemActive : itemIdle}`}>
         <Briefcase className="w-5 h-5 mb-0.5" />
-        <span className="text-[10px]">Nástěnka</span>
+        <span className="text-[11px]">Nástěnka</span>
       </button>
 
       <button onClick={onCreate} className="flex flex-col items-center -mt-5 group cursor-pointer">
         <div className="w-14 h-14 rounded-2xl bg-emerald-600 text-white flex items-center justify-center border-2 border-[#111111] shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] group-active:scale-95 transition-transform">
           <Plus className="w-7 h-7 stroke-[2.5]" />
         </div>
-        <span className="text-[10px] font-extrabold text-[#111111] dark:text-[#FEF08A] mt-0.5">Přidat</span>
+        <span className="text-[11px] font-extrabold text-[#111111] dark:text-[#FEF08A] mt-0.5">Přidat</span>
       </button>
 
       <button
@@ -53,14 +53,14 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         }`}
       >
         {isLoggedIn ? (
-          <span aria-hidden="true" className="relative w-6 h-6 rounded-full border-2 border-[#111111] dark:border-stone-300 bg-[#FEF08A] text-[#111111] text-[9px] font-bold flex items-center justify-center mb-0.5">
+          <span aria-hidden="true" className="relative w-6 h-6 rounded-full border-2 border-[#111111] dark:border-stone-300 bg-[#FEF08A] text-[#111111] text-[11px] font-bold flex items-center justify-center mb-0.5">
             {avatarText}
             <UnreadBadge count={unreadCount} />
           </span>
         ) : (
           <LogIn className="w-5 h-5 mb-0.5" />
         )}
-        <span className="text-[10px]">{isLoggedIn ? 'Profil' : 'Přihlásit'}</span>
+        <span className="text-[11px]">{isLoggedIn ? 'Profil' : 'Přihlásit'}</span>
       </button>
     </div>
   </nav>

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { CRAFT_CATEGORIES, jobMatchesCraft } from '@/lib/crafts';
 import { REGIONS } from '@/lib/regions';
+import { badgeIconCls, btnIconCls } from './ui';
 import {
   isEmptyFilterPref,
   sameFilterPref,
@@ -50,8 +51,8 @@ interface JobFiltersProps {
 }
 
 const TokenIcon: React.FC<{ kind: TokenKind }> = ({ kind }) => {
-  if (kind === 'region' || kind === 'city') return <MapPin className="w-3 h-3 shrink-0" />;
-  if (kind === 'poster') return <UserRound className="w-3 h-3 shrink-0" />;
+  if (kind === 'region' || kind === 'city') return <MapPin className={badgeIconCls} />;
+  if (kind === 'poster') return <UserRound className={badgeIconCls} />;
   return null;
 };
 
@@ -366,7 +367,7 @@ export const JobFilters: React.FC<JobFiltersProps> = ({
                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-2 border-[#111111] ${inputBorder} bg-[#FFFDF7] dark:bg-[#121318] hover:bg-stone-100 dark:hover:bg-[#262933] text-xs font-extrabold text-[#111111] dark:text-stone-200 ${pillShadow} transition-all cursor-pointer`}
                   title="Předvyplnit obory a kraje z mého profilu"
                 >
-                  <UserRound className="w-3.5 h-3.5" />
+                  <UserRound className={btnIconCls} />
                   <span>Podle mého profilu</span>
                 </button>
               )}
@@ -374,7 +375,7 @@ export const JobFilters: React.FC<JobFiltersProps> = ({
               {matchesSavedDefault ? (
                 <>
                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-2 border-[#111111] dark:border-emerald-500/60 bg-emerald-100 dark:bg-emerald-950/80 text-xs font-extrabold text-emerald-950 dark:text-emerald-200">
-                    <BookmarkCheck className="w-3.5 h-3.5" />
+                    <BookmarkCheck className={btnIconCls} />
                     <span>Výchozí filtr</span>
                   </span>
                   {onClearDefault && (
@@ -384,7 +385,7 @@ export const JobFilters: React.FC<JobFiltersProps> = ({
                       className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-2 border-[#111111] ${inputBorder} bg-[#FFFDF7] dark:bg-[#121318] hover:bg-stone-100 dark:hover:bg-[#262933] text-xs font-extrabold text-stone-700 dark:text-stone-300 ${pillShadow} transition-all cursor-pointer`}
                       title="Smazat uložený výchozí filtr"
                     >
-                      <X className="w-3.5 h-3.5" />
+                      <X className={btnIconCls} />
                       <span>Zrušit výchozí</span>
                     </button>
                   )}
@@ -398,7 +399,7 @@ export const JobFilters: React.FC<JobFiltersProps> = ({
                       className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-2 border-[#111111] bg-[#FEF08A] hover:bg-[#FDE047] text-xs font-extrabold text-[#111111] ${pillShadow} transition-all cursor-pointer`}
                       title="Uložit vybrané obory a kraje jako výchozí filtr pro příště"
                     >
-                      <Bookmark className="w-3.5 h-3.5" />
+                      <Bookmark className={btnIconCls} />
                       <span>Uložit jako výchozí</span>
                     </button>
                   )}
@@ -408,7 +409,7 @@ export const JobFilters: React.FC<JobFiltersProps> = ({
                       onClick={onApplyDefault}
                       className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-2 border-[#111111] ${inputBorder} bg-[#FFFDF7] dark:bg-[#121318] hover:bg-[#FEF08A]/50 dark:hover:bg-[#262933] text-xs font-extrabold text-[#111111] dark:text-stone-200 ${pillShadow} transition-all cursor-pointer`}
                     >
-                      <BookmarkCheck className="w-3.5 h-3.5" />
+                      <BookmarkCheck className={btnIconCls} />
                       <span>Použít výchozí</span>
                     </button>
                   )}
@@ -419,7 +420,7 @@ export const JobFilters: React.FC<JobFiltersProps> = ({
                       className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-2 border-[#111111] ${inputBorder} bg-[#FFFDF7] dark:bg-[#121318] hover:bg-stone-100 dark:hover:bg-[#262933] text-xs font-extrabold text-stone-700 dark:text-stone-300 ${pillShadow} transition-all cursor-pointer`}
                       title="Smazat uložený výchozí filtr"
                     >
-                      <X className="w-3.5 h-3.5" />
+                      <X className={btnIconCls} />
                       <span>Zrušit výchozí</span>
                     </button>
                   )}
@@ -433,7 +434,7 @@ export const JobFilters: React.FC<JobFiltersProps> = ({
                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-2 border-[#111111] bg-rose-100 hover:bg-rose-200 text-xs font-extrabold text-[#111111] ${pillShadow} transition-all cursor-pointer`}
                   title="Zobrazit všechny inzeráty"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
+                  <RotateCcw className={btnIconCls} />
                   <span>Reset</span>
                 </button>
               )}
@@ -577,7 +578,7 @@ export const JobFilters: React.FC<JobFiltersProps> = ({
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-2 border-[#111111] bg-rose-100 hover:bg-rose-200 text-xs font-extrabold text-[#111111] ${pillShadow} transition-all cursor-pointer`}
               title="Obnovit filtry"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className={btnIconCls} />
               <span>Reset</span>
             </button>
           )}

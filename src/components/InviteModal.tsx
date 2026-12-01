@@ -5,7 +5,7 @@ import { InviteOptionJob, PublicJob } from '@/types/api';
 import { api, ApiError } from '@/lib/api';
 import { CRAFT_CATEGORIES } from '@/lib/crafts';
 import { formatRange } from '@/lib/format';
-import { ModalShell, ContactBox, ErrorBox, FieldError, textareaCls, labelCls, primaryBtn, secondaryBtn } from './ui';
+import { ModalShell, ContactBox, ErrorBox, FieldError, textareaCls, labelCls, primaryBtn, secondaryBtn, badgeIconCls } from './ui';
 import { engagementBadge } from './engagementStatus';
 import { Calendar } from 'lucide-react';
 
@@ -139,7 +139,7 @@ export const InviteModal: React.FC<InviteModalProps> = ({ offer, onClose, onSent
                     <div className="font-serif font-bold text-sm text-[#111111] dark:text-white break-words">{j.title}</div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] font-semibold text-stone-700 dark:text-stone-300">
                       <span className="inline-flex items-center gap-1">
-                        <Calendar className="w-3 h-3 shrink-0" />
+                        <Calendar className={badgeIconCls} />
                         {formatRange(j.dateFrom, j.dateTo)}
                       </span>
                       <span className="break-words">{j.crafts.map(labelFor).join(', ')}</span>

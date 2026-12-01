@@ -5,6 +5,7 @@ import { DirectoryGroup } from '@/types/api';
 import { Search, MapPin, RotateCcw, ChevronDown } from 'lucide-react';
 import { CRAFT_CATEGORIES, suggestCrafts } from '@/lib/crafts';
 import { REGIONS } from '@/lib/regions';
+import { btnIconCls } from './ui';
 
 export interface DirectoryFilterState {
   q: string;
@@ -142,7 +143,7 @@ export const DirectoryFilters: React.FC<DirectoryFiltersProps> = ({ filters, onC
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-2 border-[#111111] bg-rose-100 hover:bg-rose-200 text-xs font-extrabold text-[#111111] ${pillShadow} transition-all cursor-pointer`}
             title="Obnovit filtry"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className={btnIconCls} />
             <span>Reset</span>
           </button>
         )}

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { DirectoryEntry, DirectoryGroup } from '@/types/api';
 import { CRAFT_CATEGORIES } from '@/lib/crafts';
-import { ContactsOrLogin } from './ui';
+import { ContactsOrLogin, badgeCls, badgeIconCls, btnIconCls } from './ui';
 import { LicenceDetailModal } from './LicenceDetailModal';
 import { BadgeCheck, MapPin, ShieldCheck, Building2, UserRound, Info } from 'lucide-react';
 
@@ -14,10 +14,10 @@ export const GROUP_LABEL: Record<DirectoryGroup, string> = {
 };
 
 const GROUP_CLS: Record<DirectoryGroup, string> = {
-  firm: 'bg-[#DBEAFE] dark:bg-[#172554] text-[#1E3A8A] dark:text-[#93C5FD] border-2 border-[#111111] dark:border-[#2563EB]/70',
+  firm: 'bg-[#DBEAFE] dark:bg-[#172554] text-[#1E3A8A] dark:text-[#93C5FD] border-[#111111] dark:border-[#2563EB]/70',
   licensed:
-    'bg-emerald-100 dark:bg-emerald-950/90 text-emerald-950 dark:text-emerald-200 border-2 border-[#111111] dark:border-emerald-500/70',
-  unlicensed: 'bg-white dark:bg-[#252834] text-[#111111] dark:text-stone-200 border-2 border-[#111111] dark:border-stone-400',
+    'bg-emerald-100 dark:bg-emerald-950/90 text-emerald-950 dark:text-emerald-200 border-[#111111] dark:border-emerald-500/70',
+  unlicensed: 'bg-white dark:bg-[#252834] text-[#111111] dark:text-stone-200 border-[#111111] dark:border-stone-400',
 };
 
 interface DirectoryCardProps {
@@ -36,8 +36,8 @@ export const DirectoryCard: React.FC<DirectoryCardProps> = ({ entry, onLogin, is
     <article className="rounded-2xl flex flex-col justify-between overflow-hidden bg-white dark:bg-[#1C1E26] border-2 border-[#111111] dark:border-stone-500 shadow-[5px_5px_0px_#111111] dark:shadow-[5px_5px_0px_#000000]">
       <div className="p-5 pb-3">
         <div className="flex flex-wrap items-center gap-2 mb-3">
-          <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold ${GROUP_CLS[entry.group]}`}>
-            <GroupIcon className="w-3.5 h-3.5" />
+          <span className={`${badgeCls} ${GROUP_CLS[entry.group]}`}>
+            <GroupIcon className={badgeIconCls} />
             <span>{GROUP_LABEL[entry.group]}</span>
           </span>
         </div>
@@ -70,7 +70,7 @@ export const DirectoryCard: React.FC<DirectoryCardProps> = ({ entry, onLogin, is
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-stone-800 dark:text-stone-300">
           {entry.region && (
             <span className="inline-flex items-center gap-1.5 font-extrabold text-[#111111] dark:text-white">
-              <MapPin className="w-3.5 h-3.5 text-[#111111] dark:text-stone-400 shrink-0" />
+              <MapPin className={`${badgeIconCls} text-[#111111] dark:text-stone-400 shrink-0`} />
               {entry.region}
             </span>
           )}
@@ -93,7 +93,7 @@ export const DirectoryCard: React.FC<DirectoryCardProps> = ({ entry, onLogin, is
             onClick={() => setLicenceOpen(true)}
             className="inline-flex items-center gap-1.5 text-xs font-extrabold px-2.5 py-1 rounded-md border-2 border-[#111111] dark:border-stone-500 bg-stone-200 dark:bg-stone-700 hover:bg-stone-300 dark:hover:bg-stone-600 text-stone-800 dark:text-stone-100 shadow-[2px_2px_0px_#111111] dark:shadow-[2px_2px_0px_#000000] transition-colors cursor-pointer"
           >
-            <Info className="w-3.5 h-3.5 shrink-0" />
+            <Info className={btnIconCls} />
             <span>Nepodařilo se ověřit v rejstříku MK ČR</span>
           </button>
         )}
@@ -104,7 +104,7 @@ export const DirectoryCard: React.FC<DirectoryCardProps> = ({ entry, onLogin, is
               onClick={() => setLicenceOpen(true)}
               className="inline-flex items-center gap-1.5 font-extrabold text-emerald-700 dark:text-emerald-400 underline underline-offset-2 hover:text-emerald-900 dark:hover:text-emerald-300 cursor-pointer"
             >
-              <BadgeCheck className="w-3.5 h-3.5 shrink-0" />
+              <BadgeCheck className={badgeIconCls} />
               <span>Nalezeno v rejstříku MK ČR</span>
             </button>
             {entry.licenceRegistryName && (

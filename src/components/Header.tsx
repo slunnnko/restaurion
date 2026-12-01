@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { HammerLogo } from './HammerLogo';
 import { OwnProfile } from '@/types/api';
 import { initials, unreadLabel } from '@/lib/format';
-import { UnreadBadge, headerBtn, headerIconBtn } from './ui';
+import { UnreadBadge, headerBtn, headerIconBtn, badgeCls } from './ui';
 import { LogIn, Camera, BookUser, UserRound, Moon, Sun, Bell, Briefcase } from 'lucide-react';
 
 interface HeaderProps {
@@ -90,7 +90,7 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="font-serif font-bold text-lg sm:text-2xl truncate tracking-tight text-[#111111] dark:text-white group-hover:underline underline-offset-4 decoration-2">
                 Restaurion
               </span>
-              <span className="hidden lg:inline-block text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-stone-100 dark:bg-[#262933] border border-[#111111] dark:border-stone-500 text-[#111111] dark:text-stone-200">
+              <span className={`hidden lg:inline-flex ${badgeCls} uppercase tracking-wider bg-stone-100 dark:bg-[#262933] border-[#111111] dark:border-stone-500 text-[#111111] dark:text-stone-200`}>
                 Památková řemesla
               </span>
             </div>
@@ -143,7 +143,7 @@ export const Header: React.FC<HeaderProps> = ({
                     <span className="block text-xs font-extrabold text-[#111111] dark:text-white leading-tight">
                       {user.name || user.email}
                     </span>
-                    <span className="flex items-center gap-1 text-[10px] font-bold text-stone-600 dark:text-stone-300 leading-tight">
+                    <span className="flex items-center gap-1 text-[11px] font-bold text-stone-600 dark:text-stone-300 leading-tight">
                       <Camera className="w-2.5 h-2.5" />
                       <span>Můj profil</span>
                     </span>
