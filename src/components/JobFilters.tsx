@@ -6,23 +6,14 @@ import type { PublicJob } from '@/types/api';
 import {
   Search,
   MapPin,
-  RotateCcw,
   UserRound,
   ChevronDown,
   Wrench,
-  Bookmark,
-  BookmarkCheck,
-  X,
 } from 'lucide-react';
 import { CRAFT_CATEGORIES, jobMatchesCraft } from '@/lib/crafts';
 import { REGIONS } from '@/lib/regions';
-import { badgeIconCls, btnIconCls } from './ui';
-import {
-  isEmptyFilterPref,
-  sameFilterPref,
-  StoredJobFilterPref,
-  tokensToPref,
-} from '@/lib/defaultFilters';
+import { badgeCls, badgeIconCls } from './ui';
+import { tokensToPref } from '@/lib/defaultFilters';
 import {
   buildSuggestions,
   FilterToken,
@@ -38,16 +29,11 @@ interface JobFiltersProps {
   /** Zakázky aktuální záložky; z nich se skládají návrhy (města, kraje, zadavatelé, obory) a počty. */
   jobs: PublicJob[];
   onChange: (filters: FilterState) => void;
-  onReset: () => void;
   activeCount: number;
-  /** D62 feature switch: samostatné panely pro Obory a Kraje, ukládání výchozí preference, bez „Moje inzeráty“. */
+  /** D62 feature switch: samostatné panely pro Obory a Kraje, bez „Moje inzeráty“. */
   splitMode?: boolean;
-  savedDefault?: StoredJobFilterPref;
-  onSaveDefault?: () => void;
-  onApplyDefault?: () => void;
-  onClearDefault?: () => void;
-  profileDefault?: StoredJobFilterPref;
-  onApplyProfile?: () => void;
+  /** D65: tokeny odpovídají profilu přihlášeného, zobrazí se informační čip. */
+  fromProfile?: boolean;
 }
 
 const TokenIcon: React.FC<{ kind: TokenKind }> = ({ kind }) => {
@@ -60,15 +46,9 @@ export const JobFilters: React.FC<JobFiltersProps> = ({
   filters,
   jobs,
   onChange,
-  onReset,
   activeCount,
   splitMode = false,
-  savedDefault,
-  onSaveDefault,
-  onApplyDefault,
-  onClearDefault,
-  profileDefault,
-  onApplyProfile,
+  fromProfile = false,
 }) => {
   const [isSuggestOpen, setIsSuggestOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(0);
@@ -84,7 +64,7 @@ export const JobFilters: React.FC<JobFiltersProps> = ({
     [splitMode, jobs, filters.searchQuery, filters.tokens]
   );
 
-  // Počty zakázek v aktuální záložce pro rozdělený filtr Obory / Kraje (vždy zobrazujeme i 0, aby šlo uložit výchozí filtr).
+  // Počty zakázek v aktuální záložce pro rozdělený filtr Obory / Kraje (vždy zobrazujeme i 0).
   const craftCounts = useMemo(() => {
     const out = new Map<string, number>();
     if (!splitMode) return out;
@@ -134,18 +114,8 @@ export const JobFilters: React.FC<JobFiltersProps> = ({
     const currentPref = tokensToPref(filters.tokens);
     const selectedCraftCount = currentPref.crafts.length;
     const selectedRegionCount = currentPref.regions.length;
-    const hasSavedDefault = savedDefault !== undefined && !isEmptyFilterPref(savedDefault);
-    const matchesSavedDefault =
-      hasSavedDefault && !isEmptyFilterPref(currentPref) && sameFilterPref(currentPref, savedDefault);
-    const hasProfileDefault = profileDefault !== undefined && !isEmptyFilterPref(profileDefault);
-    const showProfileShortcut =
-      hasProfileDefault &&
-      Boolean(onApplyProfile) &&
-      !sameFilterPref(currentPref, profileDefault) &&
-      (openSection !== null || isEmptyFilterPref(currentPref));
-
     const showFooter =
-      filters.tokens.length > 0 || activeCount > 0 || hasSavedDefault || showProfileShortcut;
+      filters.tokens.length > 0 || activeCount > 0;
 
     return (
       <div
@@ -336,7 +306,7 @@ export const JobFilters: React.FC<JobFiltersProps> = ({
           </div>
         )}
 
-        {/* Aktivní štítky + výchozí preference + Reset */}
+        {/* Aktivní štítky + čip „Podle tvého profilu“ */}
         {showFooter && (
           <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t-2 border-[#111111]/15 dark:border-stone-700">
             <div className="flex flex-wrap items-center gap-1.5 min-w-0">
@@ -359,86 +329,12 @@ export const JobFilters: React.FC<JobFiltersProps> = ({
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 ml-auto">
-              {showProfileShortcut && onApplyProfile && (
-                <button
-                  type="button"
-                  onClick={onApplyProfile}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-2 border-[#111111] ${inputBorder} bg-[#FFFDF7] dark:bg-[#121318] hover:bg-stone-100 dark:hover:bg-[#262933] text-xs font-extrabold text-[#111111] dark:text-stone-200 ${pillShadow} transition-all cursor-pointer`}
-                  title="Předvyplnit obory a kraje z mého profilu"
-                >
-                  <UserRound className={btnIconCls} />
-                  <span>Podle mého profilu</span>
-                </button>
-              )}
-
-              {matchesSavedDefault ? (
-                <>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-2 border-[#111111] dark:border-emerald-500/60 bg-emerald-100 dark:bg-emerald-950/80 text-xs font-extrabold text-emerald-950 dark:text-emerald-200">
-                    <BookmarkCheck className={btnIconCls} />
-                    <span>Výchozí filtr</span>
-                  </span>
-                  {onClearDefault && (
-                    <button
-                      type="button"
-                      onClick={onClearDefault}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-2 border-[#111111] ${inputBorder} bg-[#FFFDF7] dark:bg-[#121318] hover:bg-stone-100 dark:hover:bg-[#262933] text-xs font-extrabold text-stone-700 dark:text-stone-300 ${pillShadow} transition-all cursor-pointer`}
-                      title="Smazat uložený výchozí filtr"
-                    >
-                      <X className={btnIconCls} />
-                      <span>Zrušit výchozí</span>
-                    </button>
-                  )}
-                </>
-              ) : (
-                <>
-                  {!isEmptyFilterPref(currentPref) && onSaveDefault && (
-                    <button
-                      type="button"
-                      onClick={onSaveDefault}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-2 border-[#111111] bg-[#FEF08A] hover:bg-[#FDE047] text-xs font-extrabold text-[#111111] ${pillShadow} transition-all cursor-pointer`}
-                      title="Uložit vybrané obory a kraje jako výchozí filtr pro příště"
-                    >
-                      <Bookmark className={btnIconCls} />
-                      <span>Uložit jako výchozí</span>
-                    </button>
-                  )}
-                  {hasSavedDefault && onApplyDefault && (
-                    <button
-                      type="button"
-                      onClick={onApplyDefault}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-2 border-[#111111] ${inputBorder} bg-[#FFFDF7] dark:bg-[#121318] hover:bg-[#FEF08A]/50 dark:hover:bg-[#262933] text-xs font-extrabold text-[#111111] dark:text-stone-200 ${pillShadow} transition-all cursor-pointer`}
-                    >
-                      <BookmarkCheck className={btnIconCls} />
-                      <span>Použít výchozí</span>
-                    </button>
-                  )}
-                  {hasSavedDefault && onClearDefault && (
-                    <button
-                      type="button"
-                      onClick={onClearDefault}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-2 border-[#111111] ${inputBorder} bg-[#FFFDF7] dark:bg-[#121318] hover:bg-stone-100 dark:hover:bg-[#262933] text-xs font-extrabold text-stone-700 dark:text-stone-300 ${pillShadow} transition-all cursor-pointer`}
-                      title="Smazat uložený výchozí filtr"
-                    >
-                      <X className={btnIconCls} />
-                      <span>Zrušit výchozí</span>
-                    </button>
-                  )}
-                </>
-              )}
-
-              {activeCount > 0 && (
-                <button
-                  type="button"
-                  onClick={onReset}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-2 border-[#111111] bg-rose-100 hover:bg-rose-200 text-xs font-extrabold text-[#111111] ${pillShadow} transition-all cursor-pointer`}
-                  title="Zobrazit všechny inzeráty"
-                >
-                  <RotateCcw className={btnIconCls} />
-                  <span>Reset</span>
-                </button>
-              )}
-            </div>
+            {fromProfile && filters.tokens.length > 0 && (
+              <span className={`${badgeCls} ml-auto bg-emerald-100 dark:bg-emerald-950/90 text-emerald-950 dark:text-emerald-200 border-[#111111] dark:border-emerald-500/70`}>
+                <UserRound className={badgeIconCls} />
+                Podle tvého profilu
+              </span>
+            )}
           </div>
         )}
       </div>
@@ -571,17 +467,6 @@ export const JobFilters: React.FC<JobFiltersProps> = ({
               </span>
             ))}
           </div>
-          {activeCount > 0 && (
-            <button
-              type="button"
-              onClick={onReset}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border-2 border-[#111111] bg-rose-100 hover:bg-rose-200 text-xs font-extrabold text-[#111111] ${pillShadow} transition-all cursor-pointer`}
-              title="Obnovit filtry"
-            >
-              <RotateCcw className={btnIconCls} />
-              <span>Reset</span>
-            </button>
-          )}
         </div>
       )}
     </div>

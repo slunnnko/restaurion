@@ -61,3 +61,8 @@ test('profileToFilterPref maps legacy craft names and multi-region strings, excl
   });
   assert.equal(isEmptyFilterPref(profileToFilterPref(null)), true);
 });
+
+test('profileToFilterPref returns an empty pref for a profile without crafts and with only Celá ČR', () => {
+  assert.equal(isEmptyFilterPref(profileToFilterPref({ crafts: [], region: 'Celá ČR' })), true);
+  assert.deepEqual(profileToFilterPref({ crafts: ['kámen'], region: '' }), { crafts: ['kámen'], regions: [] });
+});

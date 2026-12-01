@@ -18,11 +18,25 @@ import {
   primaryBtn,
   secondaryBtn,
   dangerBtn,
+  headerIconBtn,
+  removeIconBtn,
+  btnIconCls,
   BackToBoardButton,
   LicenceMark,
 } from './ui';
 import { stripTitles } from '@/lib/names';
-import { BadgeCheck, Bell, Briefcase, SlidersHorizontal } from 'lucide-react';
+import {
+  AtSign,
+  BadgeCheck,
+  Bell,
+  Briefcase,
+  ChevronDown,
+  Globe,
+  MessageCircle,
+  Plus,
+  SlidersHorizontal,
+  Trash2,
+} from 'lucide-react';
 
 interface ProfilePageProps {
   user: OwnProfile;
@@ -45,6 +59,20 @@ const LICENCE_BADGE_OPTIONS: { value: LicenceBadgeStyle; label: string }[] = [
   { value: 'shield', label: 'Zelený štít' },
   { value: 'rosette', label: 'Rozeta' },
 ];
+
+type LinkKey = 'portfolio' | 'instagram' | 'whatsapp';
+
+const LINK_SERVICES: { key: LinkKey; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
+  { key: 'portfolio', label: 'Web / portfolio', Icon: Globe },
+  { key: 'instagram', label: 'Instagram', Icon: AtSign },
+  { key: 'whatsapp', label: 'WhatsApp', Icon: MessageCircle },
+];
+
+const LINK_INPUT_ID: Record<LinkKey, string> = {
+  portfolio: 'pf-portfolio',
+  instagram: 'pf-instagram',
+  whatsapp: 'pf-whatsapp',
+};
 
 const Toggle: React.FC<{
   checked: boolean;
@@ -114,6 +142,21 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [whatsapp, setWhatsapp] = useState(user.whatsapp ?? '');
   const [directoryVisible, setDirectoryVisible] = useState(user.directoryVisible);
 
+  // D65: odkazy se zobrazují jen vyplněné nebo přidané; ostatní nabízí volba „Přidat odkaz“.
+  const [shownLinks, setShownLinks] = useState<LinkKey[]>(() => {
+    const out: LinkKey[] = [];
+    if (user.portfolioUrl) out.push('portfolio');
+    if (user.instagram) out.push('instagram');
+    if (user.whatsapp) out.push('whatsapp');
+    return out;
+  });
+  const [linkPickerOpen, setLinkPickerOpen] = useState(false);
+  const [focusLink, setFocusLink] = useState<LinkKey | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [toggleBusy, setToggleBusy] = useState(false);
+  const [toggleError, setToggleError] = useState('');
+  const [toggleSaved, setToggleSaved] = useState(false);
+
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -131,6 +174,47 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [ffBusy, setFfBusy] = useState(false);
   const [ffError, setFfError] = useState('');
   const [ffSaved, setFfSaved] = useState(false);
+
+  useEffect(() => {
+    if (!focusLink) return;
+    document.getElementById(LINK_INPUT_ID[focusLink])?.focus();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFocusLink(null);
+  }, [focusLink]);
+
+  const addLink = (key: LinkKey) => {
+    setShownLinks((prev) => (prev.includes(key) ? prev : [...prev, key]));
+    setLinkPickerOpen(false);
+    setFocusLink(key);
+  };
+
+  const removeLink = (key: LinkKey) => {
+    if (key === 'portfolio') setPortfolioUrl('');
+    if (key === 'instagram') setInstagram('');
+    if (key === 'whatsapp') setWhatsapp('');
+    setShownLinks((prev) => prev.filter((k) => k !== key));
+  };
+
+  // Přepínače v „Dalším nastavení“ se ukládají hned, každý samostatným PUT s jediným polem.
+  const saveSetting = async (
+    body: { directoryVisible?: boolean; acceptingJobs?: boolean; emailDigest?: boolean },
+    rollback: () => void
+  ) => {
+    if (toggleBusy) return;
+    setToggleError('');
+    setToggleSaved(false);
+    setToggleBusy(true);
+    try {
+      const data = await api<{ profile: OwnProfile }>('/api/profile', { method: 'PUT', body });
+      onUserChange(data.profile);
+      setToggleSaved(true);
+    } catch (err) {
+      rollback();
+      setToggleError(err instanceof ApiError ? err.message : 'Nastavení se nepodařilo uložit.');
+    } finally {
+      setToggleBusy(false);
+    }
+  };
 
   const saveFeature = async <K extends keyof FeatureFlags>(key: K, value: FeatureFlags[K]) => {
     if (ffBusy) return;
@@ -244,11 +328,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           experienceText: experienceText.trim(),
           portfolioUrl: portfolioUrl.trim(),
           licenceNumber: licenceNumber.trim(),
-          acceptingJobs,
-          emailDigest,
           instagram: instagram.trim(),
           whatsapp: waSame && phone.trim() ? phone.trim() : whatsapp.trim(),
-          directoryVisible,
         },
       });
       onUserChange(data.profile);
@@ -264,6 +345,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       setSaving(false);
     }
   };
+
+  const availableLinks = LINK_SERVICES.filter(
+    (s) => !shownLinks.includes(s.key) && !(s.key === 'whatsapp' && waSame && phone.trim() !== '')
+  );
 
   const sectionTitle = 'font-serif text-lg font-bold text-[#111111] dark:text-white mb-3';
 
@@ -444,11 +529,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
         <div>
           <label htmlFor="pf-exp" className={labelCls}>
-            Zkušenosti
+            O mně
           </label>
           <textarea
             id="pf-exp"
             rows={4}
+            placeholder="Cokoli o sobě nebo své firmě: praxe, specializace, reference, kde působíš…"
             value={experienceText}
             onChange={(e) => setExperienceText(e.target.value)}
             className={textareaCls}
@@ -456,22 +542,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           <FieldError message={fieldErrors.experienceText} />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label htmlFor="pf-portfolio" className={labelCls}>
-              Web / portfolio
-            </label>
-            <input
-              id="pf-portfolio"
-              type="url"
-              inputMode="url"
-              placeholder="https://"
-              value={portfolioUrl}
-              onChange={(e) => setPortfolioUrl(e.target.value)}
-              className={inputCls}
-            />
-            <FieldError message={fieldErrors.portfolioUrl} />
-          </div>
+        <div className="max-w-md">
           <div>
             <label htmlFor="pf-licence" className={labelCls}>
               Číslo povolení MK ČR
@@ -560,51 +631,113 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label htmlFor="pf-instagram" className={labelCls}>
-              Instagram
-            </label>
-            <input
-              id="pf-instagram"
-              type="text"
-              placeholder="uzivatel nebo odkaz"
-              value={instagram}
-              onChange={(e) => setInstagram(e.target.value)}
-              className={inputCls}
-            />
-            <FieldError message={fieldErrors.instagram} />
-          </div>
-          <div>
-            {waSame && phone.trim() !== '' ? (
-              <p className="text-sm font-bold text-[#111111] dark:text-stone-100 sm:pt-7">WhatsApp: stejné číslo jako telefon</p>
-            ) : (
-              <>
+        <div className="space-y-3">
+          <span className={labelCls}>Odkazy</span>
+          {shownLinks.includes('portfolio') && (
+            <div>
+              <label htmlFor="pf-portfolio" className={labelCls}>
+                Web / portfolio
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="pf-portfolio"
+                  type="url"
+                  inputMode="url"
+                  placeholder="https://"
+                  value={portfolioUrl}
+                  onChange={(e) => setPortfolioUrl(e.target.value)}
+                  className={inputCls}
+                />
+                <button type="button" onClick={() => removeLink('portfolio')} aria-label="Odebrat Web / portfolio" className={removeIconBtn}>
+                  <Trash2 className={btnIconCls} />
+                </button>
+              </div>
+              <FieldError message={fieldErrors.portfolioUrl} />
+            </div>
+          )}
+          {shownLinks.includes('instagram') && (
+            <div>
+              <label htmlFor="pf-instagram" className={labelCls}>
+                Instagram
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="pf-instagram"
+                  type="text"
+                  placeholder="uzivatel nebo odkaz"
+                  value={instagram}
+                  onChange={(e) => setInstagram(e.target.value)}
+                  className={inputCls}
+                />
+                <button type="button" onClick={() => removeLink('instagram')} aria-label="Odebrat Instagram" className={removeIconBtn}>
+                  <Trash2 className={btnIconCls} />
+                </button>
+              </div>
+              <FieldError message={fieldErrors.instagram} />
+            </div>
+          )}
+          {waSame && phone.trim() !== '' ? (
+            <div>
+              <p className="text-sm font-bold text-[#111111] dark:text-stone-100">WhatsApp: stejné číslo jako telefon</p>
+              <FieldError message={fieldErrors.whatsapp} />
+            </div>
+          ) : (
+            shownLinks.includes('whatsapp') && (
+              <div>
                 <label htmlFor="pf-whatsapp" className={labelCls}>
                   WhatsApp (jiné číslo nebo @uživatel)
                 </label>
-                <input
-                  id="pf-whatsapp"
-                  type="text"
-                  placeholder="+420 777 123 456 nebo @uzivatel"
-                  value={whatsapp}
-                  onChange={(e) => setWhatsapp(e.target.value)}
-                  className={inputCls}
-                />
-              </>
-            )}
-            <FieldError message={fieldErrors.whatsapp} />
-          </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="pf-whatsapp"
+                    type="text"
+                    placeholder="+420 777 123 456 nebo @uzivatel"
+                    value={whatsapp}
+                    onChange={(e) => setWhatsapp(e.target.value)}
+                    className={inputCls}
+                  />
+                  <button type="button" onClick={() => removeLink('whatsapp')} aria-label="Odebrat WhatsApp" className={removeIconBtn}>
+                    <Trash2 className={btnIconCls} />
+                  </button>
+                </div>
+                <FieldError message={fieldErrors.whatsapp} />
+              </div>
+            )
+          )}
+          {availableLinks.length > 0 && (
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => setLinkPickerOpen((v) => !v)}
+                aria-expanded={linkPickerOpen}
+                aria-controls="pf-link-picker"
+                className={secondaryBtn}
+              >
+                <Plus className={btnIconCls} />
+                <span>Přidat odkaz</span>
+              </button>
+              {linkPickerOpen && (
+                <div id="pf-link-picker" className="flex flex-wrap gap-2">
+                  {availableLinks.map(({ key, label, Icon }) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => addLink(key)}
+                      aria-label={label}
+                      title={label}
+                      className={`${headerIconBtn} bg-white dark:bg-[#252834] text-[#111111] dark:text-stone-100 hover:bg-[#FEF08A] dark:hover:bg-[#FEF08A] dark:hover:text-[#111111]`}
+                    >
+                      <Icon className={btnIconCls} />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
         <p className="text-[11px] font-bold text-stone-600 dark:text-stone-400">
           E-mail, telefon a odkazy vidí každý přihlášený uživatel. Anonymní návštěvník je nevidí.
         </p>
-
-        <div className="space-y-2.5 pt-1">
-          <Toggle checked={directoryVisible} onChange={setDirectoryVisible} label="Zobrazit mě v Adresáři" />
-          <Toggle checked={!acceptingJobs} onChange={(v) => setAcceptingJobs(!v)} label="Teď nepřijímám zakázky" />
-          <Toggle checked={emailDigest} onChange={setEmailDigest} label="Posílat denní souhrn e-mailem" />
-        </div>
 
         {saveError && <ErrorBox message={saveError} />}
         <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -614,6 +747,59 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           {saved && <span className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">Uloženo.</span>}
         </div>
       </form>
+
+      <button
+        type="button"
+        onClick={() => setSettingsOpen((v) => !v)}
+        aria-expanded={settingsOpen}
+        aria-controls="pf-settings-panel"
+        className={`${secondaryBtn} w-full`}
+      >
+        <SlidersHorizontal className={btnIconCls} />
+        <span>Další nastavení</span>
+        <ChevronDown className={`${btnIconCls} transition-transform ${settingsOpen ? 'rotate-180' : ''}`} />
+      </button>
+
+      {settingsOpen && (
+      <div id="pf-settings-panel" className="space-y-6">
+      <section className={`${cardCls} p-5 sm:p-6 space-y-3.5`}>
+        <h2 className={sectionTitle}>Účet a viditelnost</h2>
+        <div className="space-y-2.5">
+          <Toggle
+            checked={directoryVisible}
+            disabled={toggleBusy}
+            onChange={(v) => {
+              setDirectoryVisible(v);
+              void saveSetting({ directoryVisible: v }, () => setDirectoryVisible(!v));
+            }}
+            label="Zobrazit mě v Adresáři"
+          />
+          <Toggle
+            checked={!acceptingJobs}
+            disabled={toggleBusy}
+            onChange={(v) => {
+              setAcceptingJobs(!v);
+              void saveSetting({ acceptingJobs: !v }, () => setAcceptingJobs(v));
+            }}
+            label="Teď nepřijímám zakázky"
+          />
+          <Toggle
+            checked={emailDigest}
+            disabled={toggleBusy}
+            onChange={(v) => {
+              setEmailDigest(v);
+              void saveSetting({ emailDigest: v }, () => setEmailDigest(!v));
+            }}
+            label="Posílat denní souhrn e-mailem"
+          />
+        </div>
+        {toggleError && <ErrorBox message={toggleError} />}
+        {toggleSaved && (
+          <div role="status" className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
+            Uloženo.
+          </div>
+        )}
+      </section>
 
       <form onSubmit={savePassword} className={`${cardCls} p-5 sm:p-6 space-y-3.5`}>
         <h2 className={sectionTitle}>Heslo</h2>
@@ -683,7 +869,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               disabled={ffBusy}
               onChange={(v) => void saveFeature('splitJobFilters', v)}
               label="Rozdělené filtrování zakázek (Obory a Kraje zvlášť)"
-              description="Na nástěnce zobrazí samostatný výběr oborů a krajů, ukládání výchozí preference filtru a skryje tlačítko „Moje inzeráty“ (jsou v sekci Moje zakázky)."
+              description="Na nástěnce zobrazí samostatný výběr oborů a krajů a skryje tlačítko „Moje inzeráty“ (jsou v sekci Moje zakázky)."
             />
             <Toggle
               checked={features.busyDaysWarning}
@@ -729,6 +915,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             </div>
           )}
         </section>
+      )}
+      </div>
       )}
     </main>
   );

@@ -24,14 +24,10 @@ import { applyTheme, THEME_PREF_KEY } from '@/lib/theme';
 import { api, ApiError } from '@/lib/api';
 import { FEATURES } from '@/lib/features';
 import {
-  clearDefaultFilterPref,
-  EMPTY_FILTER_PREF,
   isEmptyFilterPref,
-  loadDefaultFilterPref,
   prefToTokens,
   profileToFilterPref,
-  saveDefaultFilterPref,
-  StoredJobFilterPref,
+  sameFilterPref,
   tokensToPref,
 } from '@/lib/defaultFilters';
 import { initials, plural } from '@/lib/format';
@@ -70,9 +66,9 @@ export default function Home() {
   const [notice, setNotice] = useState('');
   const [filters, setFilters] = useState<FilterState>(initialFilters);
   const [features, setFeatures] = useState<FeatureFlags>(FEATURES);
-  const [savedDefaultFilter, setSavedDefaultFilter] = useState<StoredJobFilterPref>(EMPTY_FILTER_PREF);
   const userEditedFilters = useRef(false);
-  const defaultFilterApplied = useRef(false);
+  // D65: klíč (uživatel + obory/kraje profilu), pro který jsou filtry už předvyplněné; brání cyklení.
+  const appliedProfileKey = useRef<string | null>(null);
   const [unread, setUnread] = useState(0);
   const [profileHint, setProfileHint] = useState('');
   const [highlightId, setHighlightId] = useState<string | null>(null);
@@ -182,19 +178,7 @@ export default function Home() {
   }, []);
 
   const syncSplitModeFilters = useCallback((splitEnabled: boolean) => {
-    if (!splitEnabled) {
-      defaultFilterApplied.current = false;
-      return;
-    }
-    const pref = loadDefaultFilterPref();
-    setSavedDefaultFilter(pref);
-    const shouldApplyDefault =
-      !defaultFilterApplied.current && !userEditedFilters.current && !deepLinkPending.current && !isEmptyFilterPref(pref);
-    if (shouldApplyDefault) {
-      defaultFilterApplied.current = true;
-      setFilters({ searchQuery: '', tokens: prefToTokens(pref), mineOnly: false });
-      return;
-    }
+    if (!splitEnabled) return;
     // Always clear split-incompatible legacy filters (mineOnly / city / poster tokens) when split mode is active.
     setFilters((prev) => {
       const cleanTokens = prev.tokens.filter((t) => t.kind === 'craft' || t.kind === 'region');
@@ -235,7 +219,7 @@ export default function Home() {
     [syncSplitModeFilters]
   );
 
-  const profileDefaultFilter = useMemo(() => profileToFilterPref(user), [user]);
+  const profilePref = useMemo(() => profileToFilterPref(user), [user]);
 
   const handleFiltersChange = useCallback((next: FilterState) => {
     userEditedFilters.current = true;
@@ -247,25 +231,34 @@ export default function Home() {
     setFilters(initialFilters);
   }, []);
 
-  const handleSaveDefaultFilter = useCallback(() => {
-    const saved = saveDefaultFilterPref(tokensToPref(filters.tokens));
-    setSavedDefaultFilter(saved);
-  }, [filters.tokens]);
+  // D65: filtry nástěnky se předvyplní z profilu přihlášeného (obory a kraje); ruční úpravy platí jen do reloadu.
+  const profileUserId = user?.id ?? null;
+  useEffect(() => {
+    if (!authLoaded) return;
+    if (!profileUserId) {
+      if (appliedProfileKey.current !== null) {
+        appliedProfileKey.current = null;
+        userEditedFilters.current = false;
+        setFilters(initialFilters);
+      }
+      return;
+    }
+    if (isEmptyFilterPref(profilePref)) return;
+    const key = `${profileUserId}:${JSON.stringify(profilePref)}`;
+    if (appliedProfileKey.current === key) return;
+    if (userEditedFilters.current || deepLinkPending.current) return;
+    appliedProfileKey.current = key;
+    setFilters({ searchQuery: '', tokens: prefToTokens(profilePref), mineOnly: false });
+  }, [authLoaded, profileUserId, profilePref]);
 
-  const handleApplyDefaultFilter = useCallback(() => {
-    userEditedFilters.current = true;
-    setFilters((prev) => ({ ...prev, tokens: prefToTokens(savedDefaultFilter), mineOnly: false }));
-  }, [savedDefaultFilter]);
-
-  const handleClearDefaultFilter = useCallback(() => {
-    clearDefaultFilterPref();
-    setSavedDefaultFilter(EMPTY_FILTER_PREF);
+  // Úklid dříve uloženého výchozího filtru (D62), už se nepoužívá.
+  useEffect(() => {
+    try {
+      localStorage.removeItem('restaurion-default-job-filters-v1');
+    } catch {
+      /* bez localStorage */
+    }
   }, []);
-
-  const handleApplyProfileFilter = useCallback(() => {
-    userEditedFilters.current = true;
-    setFilters((prev) => ({ ...prev, tokens: prefToTokens(profileDefaultFilter), mineOnly: false }));
-  }, [profileDefaultFilter]);
 
   // Při načtení: session z cookie + zakázky.
   useEffect(() => {
@@ -694,15 +687,9 @@ export default function Home() {
                 filters={filters}
                 jobs={tabJobs}
                 onChange={handleFiltersChange}
-                onReset={handleResetFilters}
                 activeCount={activeFiltersCount}
                 splitMode={features.splitJobFilters}
-                savedDefault={savedDefaultFilter}
-                onSaveDefault={handleSaveDefaultFilter}
-                onApplyDefault={handleApplyDefaultFilter}
-                onClearDefault={handleClearDefaultFilter}
-                profileDefault={profileDefaultFilter}
-                onApplyProfile={handleApplyProfileFilter}
+                fromProfile={!isEmptyFilterPref(profilePref) && sameFilterPref(tokensToPref(filters.tokens), profilePref)}
               />
             )}
 

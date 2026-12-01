@@ -1,21 +1,14 @@
-// Výchozí preference filtru nástěnky (D62): ukládá vybrané obory a kraje do localStorage,
-// aby se při dalším otevření nástěnky (v režimu rozdělených filtrů) předvyplnily.
+// Filtry nástěnky se předvyplňují z profilu přihlášeného (D65): obory a kraje z profilu → tokeny filtru.
+// Nic se neukládá; ruční úpravy filtru platí jen do obnovení stránky.
 
 import { CRAFT_CATEGORIES, toCraftIds } from './crafts.ts';
 import type { FilterToken } from './jobSearch.ts';
 import { REGIONS } from './regions.ts';
 
-export const DEFAULT_JOB_FILTERS_KEY = 'restaurion-default-job-filters-v1';
-
 export interface StoredJobFilterPref {
   crafts: string[];
   regions: string[];
 }
-
-export const EMPTY_FILTER_PREF: StoredJobFilterPref = {
-  crafts: [],
-  regions: [],
-};
 
 const VALID_CRAFT_IDS = new Set(CRAFT_CATEGORIES.map((c) => c.id));
 const VALID_REGIONS = new Set(REGIONS);
@@ -74,40 +67,4 @@ export function profileToFilterPref(profile: { crafts?: string[]; region?: strin
     .map((r) => r.trim())
     .filter((r) => r && r !== 'Celá ČR' && VALID_REGIONS.has(r));
   return sanitizeFilterPref({ crafts, regions });
-}
-
-export function loadDefaultFilterPref(): StoredJobFilterPref {
-  if (typeof window === 'undefined') return { crafts: [], regions: [] };
-  try {
-    const raw = window.localStorage.getItem(DEFAULT_JOB_FILTERS_KEY);
-    if (!raw) return { crafts: [], regions: [] };
-    return sanitizeFilterPref(JSON.parse(raw));
-  } catch {
-    return { crafts: [], regions: [] };
-  }
-}
-
-export function saveDefaultFilterPref(pref: StoredJobFilterPref): StoredJobFilterPref {
-  const clean = sanitizeFilterPref(pref);
-  if (typeof window !== 'undefined') {
-    try {
-      if (isEmptyFilterPref(clean)) {
-        window.localStorage.removeItem(DEFAULT_JOB_FILTERS_KEY);
-      } else {
-        window.localStorage.setItem(DEFAULT_JOB_FILTERS_KEY, JSON.stringify(clean));
-      }
-    } catch {
-      /* localStorage nedostupný */
-    }
-  }
-  return clean;
-}
-
-export function clearDefaultFilterPref(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.removeItem(DEFAULT_JOB_FILTERS_KEY);
-  } catch {
-    /* localStorage nedostupný */
-  }
 }
