@@ -109,7 +109,7 @@ export async function runDigest(env: Env): Promise<number> {
   const db = env.DB;
   await cleanupOldRows(db);
   if (!resendConfigured(env)) return 0;
-  const appUrl = (env.APP_URL || 'https://restaurion.pages.dev').replace(/\/$/, '');
+  const appUrl = (env.APP_URL || 'https://restaurion.cz').replace(/\/$/, '');
 
   const budget = DAILY_EMAIL_BUDGET - (await emailsSentToday(db)) - LOGIN_CODE_RESERVE;
   if (budget <= 0) return 0;

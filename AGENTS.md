@@ -12,7 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Restaurion – Agent Instructions (Codex / Claude / Antigravity)
 
-Tento repozitář obsahuje MVP platformy **Restaurion** (`https://restaurion.pages.dev`): zadavatel vloží zakázku s termínem a obory, každý odpovídající řemeslník (celá ČR) dostane upozornění, odpoví „Mám zájem“ a zadavatel ho přijme. Přehled pro lidi je v [`README.md`](README.md).
+Tento repozitář obsahuje MVP platformy **Restaurion** (`https://restaurion.cz`, Pages projekt `restaurion`): zadavatel vloží zakázku s termínem a obory, každý odpovídající řemeslník (celá ČR) dostane upozornění, odpoví „Mám zájem“ a zadavatel ho přijme. Přehled pro lidi je v [`README.md`](README.md).
 
 ## 1. ZÁVAZNÝ DESIGN CONTRACT – NEROZBÍT UI!
 

@@ -1,6 +1,6 @@
 # Restaurion – dostupnost a zakázky pro památková řemesla
 
-**Produkční URL:** https://restaurion.pages.dev
+**Produkční URL:** https://restaurion.cz (dříve https://restaurion.pages.dev, stále funguje)
 
 Restaurion propojuje licencované restaurátory (držitele povolení MK ČR) a umělecké řemeslníky. Zadavatel vloží zakázku s termínem a obory a **každý odpovídající řemeslník (celá ČR) dostane upozornění**, pokud má v termínu čas. Veřejný **Adresář** ukazuje firmy, licencované restaurátory a řemeslníky bez licence.
 
@@ -52,7 +52,7 @@ Migrace 0006, 0007 a 0009 se pouští **jen jednou** (`ALTER TABLE ADD COLUMN` n
 | :--- | :--- | :--- |
 | `RESEND_API_KEY` | Pages + digest worker | bez něj se e-maily neposílají |
 | `RESEND_FROM` | Pages + digest worker | adresa odesílatele na ověřené doméně v Resendu |
-| `APP_URL` | volitelné | odkazy v e-mailech, výchozí `https://restaurion.pages.dev` |
+| `APP_URL` | volitelné | odkazy v e-mailech, výchozí `https://restaurion.cz` |
 | `ADMIN_EMAILS` | Pages (secret) | e-maily správců oddělené čárkou, bez ohledu na velikost písmen. Správce smí smazat jakýkoli inzerát. |
 | `TEST_LOGIN_ECHO` | **jen test** | `1` a zároveň nenastavený Resend: `request-code` vrátí kód v odpovědi (`testCode`). Před ostrým spuštěním smazat. |
 

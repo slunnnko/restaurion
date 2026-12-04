@@ -44,11 +44,11 @@ test('buildLicenceReportEmail: escapes HTML and links direct registry record or 
     note: 'Prosím opravit <img src=x>',
     jobId: 'j-9',
     rrkpBaseUrl: 'https://rrkp.mkcr.cz',
-    appUrl: 'https://restaurion.pages.dev',
+    appUrl: 'https://restaurion.cz',
   });
   assert.ok(verified.subject.includes('Jan & Syn'));
   assert.ok(verified.html.includes('https://rrkp.mkcr.cz/rejstrik/bCShJ3Y'));
-  assert.ok(verified.html.includes('https://restaurion.pages.dev/?job=j-9'));
+  assert.ok(verified.html.includes('https://restaurion.cz/?job=j-9'));
   assert.ok(verified.html.includes('&lt;script&gt;'));
   assert.ok(verified.html.includes('&lt;img src=x&gt;'));
 

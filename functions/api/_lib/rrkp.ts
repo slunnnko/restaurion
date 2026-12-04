@@ -128,7 +128,7 @@ export async function checkLicence(args: {
   const base = (args.baseUrl ?? DEFAULT_RRKP_BASE_URL).replace(/\/$/, '');
   const get = async (url: string): Promise<string> => {
     const res = await fetchFn(url, {
-      headers: { 'User-Agent': 'Restaurion licence check (+https://restaurion.pages.dev)' },
+      headers: { 'User-Agent': 'Restaurion licence check (+https://restaurion.cz)' },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`rrkp ${res.status}`);

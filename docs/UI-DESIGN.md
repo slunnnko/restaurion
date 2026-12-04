@@ -1,7 +1,7 @@
 # Restaurion – UI Design System & Visual Contract (`docs/UI-DESIGN.md`)
 
 > **STOP & READ BEFORE EDITING ANY UI COMPONENT:**
-> Tento dokument je závazným zdrojem pravdy (Single Source of Truth) pro vizuální styl, rozložení, barevnost a texty aplikace **Restaurion** (`restaurion.pages.dev`). Žádný agent (Codex, Claude, Antigravity) **NESMÍ** při implementaci backendu, databáze nebo autentizace měnit tento design systém, barvy, stíny, texty tlačítek ani rozložení karet bez výslovného pokynu uživatele.
+> Tento dokument je závazným zdrojem pravdy (Single Source of Truth) pro vizuální styl, rozložení, barevnost a texty aplikace **Restaurion** (`restaurion.cz`). Žádný agent (Codex, Claude, Antigravity) **NESMÍ** při implementaci backendu, databáze nebo autentizace měnit tento design systém, barvy, stíny, texty tlačítek ani rozložení karet bez výslovného pokynu uživatele.
 
 ---
 

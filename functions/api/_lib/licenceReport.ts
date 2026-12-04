@@ -60,7 +60,7 @@ export function buildLicenceReportEmail(data: LicenceReportEmailData): { subject
     : data.target.licenceNumber
       ? `${base}/rejstrik?form[cisloJednaci]=${encodeURIComponent(data.target.licenceNumber)}`
       : `${base}/rejstrik`;
-  const appBase = (data.appUrl || 'https://restaurion.pages.dev').replace(/\/$/, '');
+  const appBase = (data.appUrl || 'https://restaurion.cz').replace(/\/$/, '');
   const jobUrl = data.jobId ? `${appBase}/?job=${encodeURIComponent(data.jobId)}` : null;
 
   const statusText = data.target.licenceVerified
