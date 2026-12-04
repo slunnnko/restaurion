@@ -9,7 +9,7 @@ Provenance tags: `[measured <date>: <how>]`, `[inferred]`, `[decided by <who>]`.
 
 | Item | State |
 | :--- | :--- |
-| Branch | `main` = `mvp-core` (pushed straight to `main` 2026-12-04, no PR; PR [#1](https://github.com/slunnnko/restaurion/pull/1) was merged 2026-11-12 at D36). Keep pushing `mvp-core` to `main` too. `[decided by owner 2026-12-04]` |
+| Branch | `main` = `mvp-core` (pushed straight to `main` 2026-12-04, no PR; PR [#1](https://github.com/slunnnko/restaurion/pull/1) was merged 2026-11-12 at D36). Work continues on `main`; `mvp-core` is kept until the owner deletes it. `[decided by owner 2026-12-04]` |
 | Production | https://restaurion.pages.dev = Pages deployment `fa5a1ac2`, built from commit `05e459b` (D63–D65 on top of D54–D62). Smoke test: `/`, `/api/jobs`, `/api/directory`, `/api/auth/me`, `/api/features` (`splitJobFilters: false, busyDaysWarning: false`) 200; `/api/profile`, `PUT /api/features` (anon), `POST /api/licence-report` (anon) 401. Not yet clicked through in a browser. `[measured 2026-11-30]` |
 | Domain | `restaurion.cz` (bought 2026-12-03 at WEDOS, NS `gail`/`jaime.ns.cloudflare.com`), zone `e72c8a85…` on the personal Cloudflare account. Pages custom domains `restaurion.cz` + `www.restaurion.cz` (proxied CNAME → `restaurion.pages.dev`); redirect rule `www` → apex 301. Zone: SSL strict, Always HTTPS, TLS ≥ 1.2, HSTS 6 months, null-mail SPF `-all` + DMARC `p=reject`; cf-scan baseline committed (personal-ops `f78041a9`). DNSSEC enabled at Cloudflare, **pending until the DS record is set at WEDOS** (DS `2371 13 2 345B50E2…892B`). D66 deployed 2026-12-04: Pages `53fa2e5b` and digest worker `5733e479` (`APP_URL` = `https://restaurion.cz`) from commit `09fc6c4`. Smoke test on restaurion.cz: `/`, `/api/jobs`, `/api/directory`, `/api/auth/me`, `/api/features` 200, `/api/profile` (anon) 401, HSTS header present. `restaurion.pages.dev` stays reachable as staging, no redirect `[decided by owner 2026-12-04]`; it serves the same production deployment and D1. `[measured 2026-12-04: cf CLI]` |
 | D65 | Deployed 2026-12-01 (Pages `fa5a1ac2`, commit `05e459b`), no D1 migration. Board filters prefilled from the profile (saved default filter and Reset removed), profile "O mně", "Přidat odkaz" picker, "Další nastavení" panel with immediate-save toggles. Smoke test: `/` 200, `/api/jobs` 200. `[measured 2026-12-01: curl]` |
@@ -65,7 +65,7 @@ D1 backups (local, not in git): `~/Personal/workspace/restaurion/backups/backup-
 
 ## 4. How to resume in a new session
 
-- Repo: `~/Personal/workspace/restaurion/eelgrass` (a git worktree), branch `mvp-core`.
+- Repo: `~/Personal/workspace/restaurion` (the main clone), branch `main`. `backups/` there holds the D1 dumps and is not in git: never delete the folder.
 - GitHub: the active `gh` account may be a work account without access. Use `GH_TOKEN=$(gh auth token --user slunnnko) gh …` and the same prefix for `git push`.
 - Cloudflare: `npx wrangler whoami` must show the personal account. If logged out, the owner runs `npx wrangler login`.
 - npm: always pass `--registry https://registry.npmjs.org/`.
