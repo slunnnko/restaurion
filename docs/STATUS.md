@@ -53,7 +53,7 @@ D1 backups (local, not in git): `~/Personal/workspace/restaurion/backups/backup-
 4. When the 50/day budget for new addresses runs out, the 503 differs for known and unknown emails (minor account enumeration).
 5. Not tested on a real iOS device. Dark mode was checked only in code review.
 6. Legacy seed jobs and profiles stay in D1. They are hidden (no dates, no consent).
-7. D67: if the build has no `NEXT_PUBLIC_TURNSTILE_SITE_KEY` but Pages has `TURNSTILE_SECRET_KEY`, every post without login fails with 403. With the site key but no secret, the check is skipped.
+7. D67, D73: if the build has no `NEXT_PUBLIC_TURNSTILE_SITE_KEY` but Pages has `TURNSTILE_SECRET_KEY`, every code request fails with 403: nobody can log in by code or post without login (password login still works). Always deploy with `npm run deploy`, which sets the key. The Turnstile UI wiring has no browser test; e2e covers the API only. With the site key but no secret, the check is skipped.
 
 ## 3. Next steps
 
