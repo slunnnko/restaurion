@@ -290,8 +290,8 @@ export interface FeatureFlags {
 // POST /api/auth/verify-code   {email, code, consent: true, directoryVisible?: boolean, newPassword?: string} → { user: OwnProfile } + Set-Cookie
 //   directoryVisible is applied only when the profile is created (default true).
 //   source 'listing' + name (D67, "Jméno nebo firma", required: < 3 characters → 400 fieldErrors.name before any attempt is used):
-//   a NEW profile gets that name and directory_visible 0; an EXISTING profile keeps its Adresář setting and gets the name only
-//   when its own is missing.
+//   a NEW profile gets that name and directory_visible 0; an EXISTING profile with a name is unchanged; an existing profile
+//   without a name (so never listed) gets the name and directory_visible 0.
 //   newPassword (10..200 chars, else 400 fieldErrors.newPassword) sets/resets the password and logs out all older sessions.
 // POST /api/auth/login-password {email, password} → { user: OwnProfile } + Set-Cookie | 401 (one message for every failure) | 429
 // POST /api/auth/password      {currentPassword?, newPassword} → { user: OwnProfile } (needs a session; currentPassword is

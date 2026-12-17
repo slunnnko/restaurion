@@ -1184,6 +1184,22 @@ P2CODE=$(echo "$BODY" | jq -r '.testCode // "none"')
 api p2b POST /api/auth/verify-code "{\"email\":\"poster2@e2e.test\",\"code\":\"$P2CODE\",\"consent\":true,\"source\":\"listing\",\"name\":\"Jiny Nazev\"}"
 eq "existing account via the listing form keeps its name and Adresář setting" "$CODE/$(echo "$BODY" | jq -r '[.user.name, .user.directoryVisible] | join("|")')" "200/$P2NAME|$P2DIR"
 
+SQL=""
+for u in nameless nameless2; do
+  SQL="$SQL INSERT INTO login_codes (email, code_hash, expires_at) VALUES ('$u@e2e.test', '$(sha "$u@e2e.test:123456")', datetime('now','+1 hour'));"
+done
+d1 --command "$SQL" > /dev/null
+api nameless POST /api/auth/verify-code '{"email":"nameless@e2e.test","code":"123456","consent":true}'
+eq "a plain login creates a nameless, visible profile" "$CODE/$(echo "$BODY" | jq -r '[.user.name, .user.directoryVisible] | join("|")')" "200/|true"
+d1 --command "INSERT INTO login_codes (email, code_hash, expires_at) VALUES ('nameless@e2e.test', '$(sha "nameless@e2e.test:654321")', datetime('now','+1 hour'));" > /dev/null
+api nameless POST /api/auth/verify-code '{"email":"nameless@e2e.test","code":"654321","consent":true,"source":"listing","name":"Ing. Jan Bezejmenny"}'
+eq "listing form fills a missing name and keeps the profile out of the Adresář" "$CODE/$(echo "$BODY" | jq -r '[.user.name, .user.directoryVisible] | join("|")')" "200/Jan Bezejmenny|false"
+eq "filled name is split into first and last name" "$(d1 --json --command "SELECT first_name || '|' || last_name || '|' || company_name || '|' || directory_group AS v FROM profiles WHERE email='nameless@e2e.test'" | jq -r '.[0].results[0].v')" "Jan|Bezejmenny||unlicensed"
+api nameless2 POST /api/auth/verify-code '{"email":"nameless2@e2e.test","code":"123456","consent":true}'
+d1 --command "UPDATE profiles SET licence_number = '99.999/99', directory_group = 'licensed' WHERE email='nameless2@e2e.test'; INSERT INTO login_codes (email, code_hash, expires_at) VALUES ('nameless2@e2e.test', '$(sha "nameless2@e2e.test:654321")', datetime('now','+1 hour'));" > /dev/null
+api nameless2 POST /api/auth/verify-code '{"email":"nameless2@e2e.test","code":"654321","consent":true,"source":"listing","name":"Ateliér Licence s.r.o."}'
+eq "a licensed nameless profile gets the company name and stays licensed" "$CODE/$(d1 --json --command "SELECT name || '|' || company_name || '|' || directory_group AS v FROM profiles WHERE email='nameless2@e2e.test'" | jq -r '.[0].results[0].v')" "200/Ateliér Licence s.r.o.|Ateliér Licence s.r.o.|licensed"
+
 for i in 4 5 6 7 8 9 10; do api anon POST /api/jobs "$(ajob craftsman_available)"; done
 eq "10th listing from one IP within an hour -> 201" "$CODE" 201
 api anon POST /api/jobs "$(ajob craftsman_available)"

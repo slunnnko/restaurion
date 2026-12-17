@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { verifyTurnstile } from '../functions/api/_lib/turnstile.ts';
-import { listingNameColumns } from '../functions/api/_lib/validate.ts';
+import { listingNameColumns } from '../src/lib/names.ts';
 
 // D67: Turnstile check of the anonymous publish step and the "Jméno nebo firma" field.
 

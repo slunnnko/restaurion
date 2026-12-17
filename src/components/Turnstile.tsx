@@ -75,7 +75,11 @@ export const Turnstile: React.FC<TurnstileProps> = ({ onToken, resetKey, onLoadE
     let cancelled = false;
     loadScript()
       .then(() => {
-        if (cancelled || !box.current || !window.turnstile) return;
+        if (cancelled || !box.current) return;
+        if (!window.turnstile) {
+          errorCb.current?.();
+          return;
+        }
         widget.current = window.turnstile.render(box.current, {
           sitekey: TURNSTILE_SITE_KEY,
           action: 'listing',

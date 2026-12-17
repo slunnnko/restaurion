@@ -1,7 +1,8 @@
 import { badJson, createSession, jsonResponse, loadOwnProfile, noDb, rateLimit, readJson, sha256Hex } from '../_shared.ts';
 import type { PagesContext } from '../_shared.ts';
 import { hashPassword, validateNewPassword } from '../_lib/password.ts';
-import { deriveDirectoryGroup, listingNameColumns } from '../_lib/validate.ts';
+import { deriveDirectoryGroup } from '../_lib/validate.ts';
+import { LISTING_NAME_ERROR, listingNameColumns } from '../../../src/lib/names.ts';
 
 const MAX_ATTEMPTS = 5;
 
@@ -9,7 +10,8 @@ const MAX_ATTEMPTS = 5;
  * POST /api/auth/verify-code {email, code, consent: true, directoryVisible?: boolean, newPassword?: string}
  * S newPassword (reset hesla) se heslo nastaví a smažou se všechny dosavadní relace uživatele.
  * D67: source='listing' + name ("Jméno nebo firma", povinné, 3+ znaky) = tiché založení účtu při zveřejnění inzerátu:
- * nový profil dostane jméno a directory_visible=0; existující profil jen doplní jméno, když chybí, Adresář nemění.
+ * nový profil dostane jméno a directory_visible=0; existující profil se jménem se nemění; profilu bez jména jméno doplní
+ * a skryje ho z Adresáře (dosud v něm kvůli chybějícímu jménu nebyl).
  * Max. 5 pokusů na nejnovější kód e-mailu, 30/h na IP. directoryVisible=false skryje i existující profil (true nikdy nezapne zpět). Vytvoří profil, nastaví consent_at a cookie `restaurion_session` na 30 dní.
  */
 export async function onRequestPost(context: PagesContext): Promise<Response> {
@@ -45,7 +47,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
   const listingName = forListing ? listingNameColumns(body.name) : null;
   if (forListing && !listingName) {
     return jsonResponse(
-      { error: 'Vyplň jméno nebo název firmy (aspoň 3 znaky).', fieldErrors: { name: 'Aspoň 3 znaky.' } },
+      { error: LISTING_NAME_ERROR, fieldErrors: { name: LISTING_NAME_ERROR } },
       400
     );
   }
@@ -147,9 +149,10 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         await db.prepare(`UPDATE profiles SET directory_visible = 0 WHERE id = ?`).bind(profile.id).run();
       }
       // D67: an existing account keeps its name and Adresář setting; the form only fills a missing name.
+      // A nameless profile was never listed (name rule), so filling the name hides it instead of publishing it.
       if (listingName && (profile.name ?? '').trim().length < 3) {
         await db
-          .prepare(`UPDATE profiles SET name = ?, first_name = ?, last_name = ?, company_name = ?, directory_group = CASE WHEN TRIM(COALESCE(licence_number, '')) <> '' THEN 'licensed' ELSE ? END WHERE id = ?`)
+          .prepare(`UPDATE profiles SET name = ?, first_name = ?, last_name = ?, company_name = ?, directory_visible = 0, directory_group = CASE WHEN TRIM(COALESCE(licence_number, '')) <> '' THEN 'licensed' ELSE ? END WHERE id = ?`)
           .bind(listingName.name, listingName.first, listingName.last, listingName.company, deriveDirectoryGroup(null, listingName.company), profile.id)
           .run();
       }

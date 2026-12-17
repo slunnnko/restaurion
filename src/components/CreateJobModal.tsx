@@ -27,6 +27,7 @@ import {
 import { INVITE_RESPOND_DAYS } from '@/lib/matching';
 import { MAX_DESCRIPTION, MAX_JOB_PHOTOS, MAX_PHOTO_CAPTION } from '@/lib/limits';
 import { jobPhotoList, LEGACY_PHOTO_ID } from '@/lib/photos';
+import { LISTING_NAME_ERROR, listingNameColumns } from '@/lib/names';
 import { HammerLogo } from './HammerLogo';
 import { Turnstile, TURNSTILE_SITE_KEY } from './Turnstile';
 import { ShieldCheck, CheckCircle2, UserCheck, Trash2, Mail, KeyRound, User } from 'lucide-react';
@@ -327,9 +328,9 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
 
   /** D67 step 1: check the draft on the server, then send the code (Turnstile token is single-use). */
   const sendListingCode = async () => {
-    if (contactName.trim().length < 3) {
+    if (!listingNameColumns(contactName)) {
       setError('Zkontroluj zvýrazněná pole.');
-      setFieldErrors({ name: 'Vyplň jméno nebo název firmy (aspoň 3 znaky).' });
+      setFieldErrors({ name: LISTING_NAME_ERROR });
       return;
     }
     await api('/api/jobs', { method: 'POST', body: { ...newJobBody(), validateOnly: true } });
@@ -342,6 +343,8 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
       setCode(res.testCode ?? '');
       setPhase('code');
     } finally {
+      // Single-use: drop it now; a remounted widget (back from the code step) issues a new one.
+      setTurnstileToken('');
       setTurnstileReset((n) => n + 1);
     }
   };
