@@ -55,7 +55,7 @@ Migrace 0006, 0007 a 0009 se pouští **jen jednou** (`ALTER TABLE ADD COLUMN` n
 | `APP_URL` | volitelné | odkazy v e-mailech, výchozí `https://restaurion.cz` |
 | `ADMIN_EMAILS` | Pages (secret) | e-maily správců oddělené čárkou, bez ohledu na velikost písmen. Správce smí smazat jakýkoli inzerát. |
 | `TURNSTILE_SECRET_KEY` | Pages (secret) | D67: tajný klíč widgetu Cloudflare Turnstile. Bez něj se kontrola při zveřejnění bez přihlášení přeskočí. |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | build (`npm run deploy`) | D67: veřejný klíč téhož widgetu, vloží se do JS při buildu. Musí být nastaven spolu se secretem, jinak zveřejnění bez přihlášení skončí 403. |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | build (skript `deploy` v `package.json`) | D67: veřejný klíč widgetu `restaurion-listing` (Cloudflare Turnstile, režim Managed, domény `restaurion.cz` a `restaurion.pages.dev`), vloží se do JS při buildu. Musí patřit ke stejnému widgetu jako secret, jinak zveřejnění bez přihlášení skončí 403. Secret ukáže `cf turnstile widgets get`. |
 | `TURNSTILE_VERIFY_URL`, `JOB_CREATE_LIMIT_PER_HOUR` | **jen test** | stub siteverify a vyšší limit nových inzerátů v `scripts/e2e-local.sh`; v produkci nenastavovat. |
 | `TEST_LOGIN_ECHO` | **jen test** | `1` a zároveň nenastavený Resend: `request-code` vrátí kód v odpovědi (`testCode`). Před ostrým spuštěním smazat. |
 

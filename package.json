@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",
-    "deploy": "next build --webpack && wrangler pages deploy out --project-name restaurion --branch=main --force",
+    "deploy": "NEXT_PUBLIC_TURNSTILE_SITE_KEY=0x4AAAAAAG02ICKDW2VaG_OA next build --webpack && wrangler pages deploy out --project-name restaurion --branch=main --force",
     "start": "next start",
     "lint": "eslint",
     "test": "node --test tests/*.test.ts"
