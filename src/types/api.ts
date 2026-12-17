@@ -284,8 +284,8 @@ export interface FeatureFlags {
 // ---- Endpoints ----
 // GET  /api/auth/me                         → { user: OwnProfile | null }
 // POST /api/auth/request-code  {email, purpose?: 'listing', turnstileToken?} → { ok: true, testCode?: string } | 429 | 502 { error }
-//   purpose 'listing' (D67, publishing a listing without a session): with TURNSTILE_SECRET_KEY set, turnstileToken must pass
-//   Cloudflare siteverify, else 403 fieldErrors.turnstile (checked before the rate limits). The e-mail talks about the listing.
+//   With TURNSTILE_SECRET_KEY set, EVERY request (login, password reset, listing; D67, D73) needs a turnstileToken that passes
+//   Cloudflare siteverify, else 403 fieldErrors.turnstile (checked before the rate limits). purpose 'listing' only changes the e-mail text.
 //   testCode only when Resend is NOT configured AND the TEST_LOGIN_ECHO=1 env var is set (testing only).
 // POST /api/auth/verify-code   {email, code, consent: true, directoryVisible?: boolean, newPassword?: string} → { user: OwnProfile } + Set-Cookie
 //   directoryVisible is applied only when the profile is created (default true).

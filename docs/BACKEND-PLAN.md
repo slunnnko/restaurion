@@ -35,7 +35,7 @@ API stav `closed` odpovídá `jobs.status = 'archived'`. Nástěnka ukazuje jen 
 | Metoda a cesta | Kdo | Účel |
 | :--- | :--- | :--- |
 | `GET /api/auth/me` | kdokoli | vlastní profil nebo `null` |
-| `POST /api/auth/request-code` | kdokoli | pošle 6místný kód (platí 10 min); limity 5/h na e-mail, 20/h na IP; `purpose: 'listing'` (D67) vyžaduje token Turnstile, jinak 403 |
+| `POST /api/auth/request-code` | kdokoli | pošle 6místný kód (platí 10 min); limity 5/h na e-mail, 20/h na IP; token Turnstile u každé žádosti (D67, D73), jinak 403; `purpose: 'listing'` mění text e-mailu |
 | `POST /api/auth/verify-code` | kdokoli | ověří kód (max. 5 pokusů, 30/h na IP), vyžaduje `consent: true`, nastaví cookie; volitelné `newPassword` = obnova hesla (smaže všechny relace); `source: 'listing'` + `name` (D67) založí nový účet se jménem a `directory_visible = 0` |
 | `POST /api/auth/login-password` | kdokoli | přihlášení e-mailem a heslem (30/h na IP, 10/h na e-mail), jedna chyba 401 pro všechny případy |
 | `POST /api/auth/password` | relace | nastaví/změní heslo (změna vyžaduje současné; první heslo jen do 30 min po přihlášení kódem, jinak 403; smaže ostatní relace) |

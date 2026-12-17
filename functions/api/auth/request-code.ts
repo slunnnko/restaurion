@@ -20,8 +20,8 @@ import { turnstileConfigured, verifyTurnstile } from '../_lib/turnstile.ts';
  * 6místný kód (platnost 10 minut), uložený jako SHA-256 hash v login_codes. Limit 5/h na e-mail
  * a 20/h na IP. Bez RESEND_API_KEY/RESEND_FROM se kód jen vypíše do konzole (lokální vývoj);
  * s TEST_LOGIN_ECHO=1 (a bez Resendu) ho vrátí v odpovědi jako testCode. Jen pro testování.
- * D67: purpose='listing' (zveřejnění inzerátu bez přihlášení) vyžaduje turnstileToken, když je nastaven
- * TURNSTILE_SECRET_KEY (jinak 403); e-mail pak mluví o zveřejnění inzerátu.
+ * D67, D73: s nastaveným TURNSTILE_SECRET_KEY vyžaduje každá žádost turnstileToken (jinak 403), tedy přihlášení,
+ * obnova hesla i zveřejnění inzerátu. purpose='listing' jen mění text e-mailu na zveřejnění inzerátu.
  */
 export async function onRequestPost(context: PagesContext): Promise<Response> {
   const { request, env } = context;
@@ -38,7 +38,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
   const forListing = body.purpose === 'listing';
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
   // Checked before the rate limits, so a bot without a token uses up nobody's budget.
-  if (forListing && turnstileConfigured(env)) {
+  if (turnstileConfigured(env)) {
     const human = await verifyTurnstile({
       secret: env.TURNSTILE_SECRET_KEY as string,
       token: body.turnstileToken,

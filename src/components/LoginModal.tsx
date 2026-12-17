@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { OwnProfile } from '@/types/api';
 import { api, ApiError } from '@/lib/api';
 import { ModalShell, ErrorBox, FieldError, inputCls, labelCls, primaryBtn, secondaryBtn } from './ui';
+import { Turnstile, TURNSTILE_SITE_KEY } from './Turnstile';
 import { Mail, KeyRound, Lock } from 'lucide-react';
 
 interface LoginModalProps {
@@ -25,6 +26,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onClose, onLoggedIn, onO
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  // D73: every code request carries a Turnstile token (single-use).
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
+  const [turnstileBroken, setTurnstileBroken] = useState(false);
+  const waitingForTurnstile = Boolean(TURNSTILE_SITE_KEY) && !turnstileToken && !turnstileBroken;
 
   const loginWithPassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,7 +60,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onClose, onLoggedIn, onO
     try {
       const res = await api<{ ok: true; testCode?: string }>('/api/auth/request-code', {
         method: 'POST',
-        body: { email: email.trim() },
+        body: { email: email.trim(), ...(turnstileToken ? { turnstileToken } : {}) },
       });
       setTestCode(res.testCode ?? '');
       if (res.testCode) setCode(res.testCode);
@@ -68,6 +74,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onClose, onLoggedIn, onO
         setError('Kód se nepodařilo odeslat.');
       }
     } finally {
+      // Single-use: drop it now; a remounted widget (after "Jiný e-mail") issues a new one.
+      setTurnstileToken('');
+      setTurnstileReset((n) => n + 1);
       setBusy(false);
     }
   };
@@ -197,12 +206,19 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onClose, onLoggedIn, onO
               </div>
             </div>
           )}
+          <Turnstile onToken={setTurnstileToken} resetKey={turnstileReset} onLoadError={() => setTurnstileBroken(true)} />
+          {turnstileBroken && (
+            <p className="text-xs font-bold text-red-700 dark:text-red-400">
+              Ověření proti robotům se nenačetlo. Vypni blokování obsahu pro tuto stránku a zkus to znovu.
+            </p>
+          )}
+          <FieldError message={fieldErrors.turnstile} />
           {error && <ErrorBox message={error} />}
           <div className="flex flex-wrap justify-between items-center gap-2.5 pt-1">
             {mode === 'password' ? (
               <button
                 type="button"
-                disabled={busy || !email.trim()}
+                disabled={busy || !email.trim() || waitingForTurnstile}
                 onClick={() => void requestCode(null, true)}
                 className="text-xs font-extrabold underline underline-offset-2 text-[#111111] dark:text-stone-200 cursor-pointer disabled:opacity-50"
               >
@@ -217,7 +233,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onClose, onLoggedIn, onO
               </button>
               <button
                 type="submit"
-                disabled={busy || !email.trim() || (mode === 'password' && !password)}
+                disabled={busy || !email.trim() || (mode === 'password' ? !password : waitingForTurnstile)}
                 className={primaryBtn}
               >
                 {mode === 'password' ? (busy ? 'Přihlašuji…' : 'Přihlásit') : busy ? 'Odesílám…' : 'Poslat kód'}

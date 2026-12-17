@@ -1159,7 +1159,11 @@ api - POST /api/auth/request-code '{"email":"anon@e2e.test","purpose":"listing",
 eq "listing code with a passing Turnstile token -> 200" "$CODE" 200
 ACODE=$(echo "$BODY" | jq -r '.testCode // "none"')
 api - POST /api/auth/request-code '{"email":"plain@e2e.test"}'
-eq "plain login code (no purpose) needs no Turnstile token" "$CODE" 200
+eq "plain login code without a Turnstile token -> 403 (D73)" "$CODE/$(echo "$BODY" | jq -r '.fieldErrors.turnstile != null')" "403/true"
+api - POST /api/auth/request-code '{"email":"plain@e2e.test","turnstileToken":"e2e-fail"}'
+eq "plain login code with a failing Turnstile token -> 403 (D73)" "$CODE" 403
+api - POST /api/auth/request-code '{"email":"plain@e2e.test","turnstileToken":"e2e-pass"}'
+eq "plain login code with a passing Turnstile token -> 200 (D73)" "$CODE" 200
 api anon POST /api/auth/verify-code "{\"email\":\"anon@e2e.test\",\"code\":\"$ACODE\",\"consent\":true,\"source\":\"listing\",\"name\":\"Al\"}"
 eq "listing sign-in with a 2-char name -> 400 fieldErrors.name" "$CODE/$(echo "$BODY" | jq -r '.fieldErrors.name != null')" "400/true"
 api anon POST /api/auth/verify-code "{\"email\":\"anon@e2e.test\",\"code\":\"$ACODE\",\"consent\":true,\"source\":\"listing\",\"name\":\"Kamenictví Anonym s.r.o.\"}"
