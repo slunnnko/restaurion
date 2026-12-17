@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Restaurion: jak funguje</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: věcný pracovní sešit pro dva lidi u jednoho stolu, krátké věty, žádná reklama
+   IDEA: tištěný pracovní list z Restaurionu, na kterém se zaškrtává a píše tužkou
+   PICTURE: pás hlavní smyčky jako tvrdé karty s posunutým stínem, zámek u kroku s důvěrností
+   COLOUR and TYPE: barvy Restaurionu (krém, máslová žlutá, smaragd, jantar, modř), Space Grotesk + Plus Jakarta Sans
+   LAYOUT: úzký sloupec textu, sekce Dnes / Návrh / Rozhodnutí, souhrn rozhodnutí na konci */
+:root{color-scheme:light dark;--bg:light-dark(#FAF6EB,#16140f);--ink:light-dark(#111111,#ece8dc);--card:light-dark(#ffffff,#221f18);--line:light-dark(#111111,#8a8476);--hero:light-dark(#FEF08A,#3a3412);--mute:light-dark(#57534e,#b5ae9e);--em:#059669;--am:#F59E0B;--bl:#2563EB;--rose:light-dark(#fce7f3,#4a2033);--ok:light-dark(#d1fae5,#123d2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;background-image:radial-gradient(light-dark(#e7e0cc,#2a2720) 1px,transparent 1px);background-size:18px 18px}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.08;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(24px,3vw,32px);margin-top:.2em}h3{font-size:19px;margin-top:1.2em}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:980px;margin:0 auto}
+.hero{background:var(--hero);border-bottom:2px solid var(--line)}
+.lead{font-size:18px;max-width:62ch}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:26px}
+.step{background:var(--card);border:2px solid var(--line);box-shadow:5px 5px 0 var(--line);padding:14px;position:relative}
+.step b{font-family:"Space Grotesk";font-size:17px;display:block;margin-bottom:4px}
+.step small{color:var(--mute);font-size:14px;display:block}
+.step .n{position:absolute;top:-14px;left:10px;background:var(--ink);color:var(--bg);font:700 13px "Space Grotesk";padding:2px 8px}
+.step.lock{background:var(--rose)}
+.tag{display:inline-block;font-size:12px;font-weight:700;border:2px solid var(--line);padding:1px 7px;margin-top:8px}
+.legend{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:22px;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:14px;border:2px solid var(--line);display:inline-block}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:2px solid var(--line);background:var(--bg)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;border:2px solid var(--line);padding:6px 10px;background:var(--card)}
+nav a:hover,nav a:focus-visible{background:var(--hero)}
+section{border-bottom:2px dashed light-dark(#d6cfbb,#3a362c)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:10px}
+.box{background:var(--card);border:2px solid var(--line);box-shadow:3px 3px 0 var(--line);padding:14px 16px}
+.box h4{margin:0 0 6px;font:700 13px "Plus Jakarta Sans";letter-spacing:.02em}
+.box.now h4{color:var(--mute)}.box.new{background:var(--ok)}
+.box ul{margin:0;padding-left:18px}.box li{margin:3px 0}
+.types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:10px}
+.type{border:2px solid var(--line);background:var(--card);box-shadow:3px 3px 0 var(--line);padding:14px}
+.type i{display:block;width:36px;height:36px;border:2px solid var(--line);margin-bottom:8px}
+fieldset.dec{border:2px solid var(--line);background:var(--card);box-shadow:5px 5px 0 var(--line);margin:22px 0 6px;padding:14px 16px 16px}
+legend{font:700 17px "Space Grotesk";background:var(--hero);border:2px solid var(--line);padding:3px 10px;max-width:100%}
+legend code{font:700 13px "Space Grotesk";background:var(--ink);color:var(--bg);padding:1px 6px;margin-right:6px}
+.dec label{display:flex;gap:10px;align-items:flex-start;padding:9px 8px;border-bottom:1px solid light-dark(#eee8d8,#2f2b23);cursor:pointer}
+.dec label:hover{background:light-dark(#fffbe6,#2a2619)}
+.dec input[type=radio],.dec input[type=checkbox]{width:20px;height:20px;margin-top:3px;flex:none;accent-color:#111}
+.dec span small{display:block;color:var(--mute);font-size:14px}
+.rec{font-style:normal;font-size:12px;font-weight:700;background:var(--em);color:#fff;padding:1px 6px;margin-left:4px;white-space:nowrap}
+textarea{width:100%;min-height:52px;margin-top:10px;font:16px "Plus Jakarta Sans";border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px}
+textarea:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--bl);outline-offset:2px}
+.why{font-size:14px;color:var(--mute);margin:6px 0 0}
+.note{font-size:14px;color:var(--mute)}
+#sum{background:var(--card);border:2px solid var(--line);box-shadow:5px 5px 0 var(--line);padding:16px;white-space:pre-wrap;font-size:15px;min-height:80px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+button{height:44px;padding:0 16px;font:700 15px "Plus Jakarta Sans";border:2px solid var(--line);background:var(--hero);color:#111;box-shadow:3px 3px 0 var(--line);cursor:pointer}
+button.sec{background:var(--card);color:var(--ink)}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+.prog{font-weight:700}
+table{border-collapse:collapse;width:100%;background:var(--card);border:2px solid var(--line);margin-top:10px;font-size:15px}
+th,td{border:1px solid light-dark(#ddd6c3,#3a362c);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--hero);font-family:"Space Grotesk"}
+@media(max-width:820px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.types{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cols{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.step{transition:transform .15s}.step:hover{transform:translate(-2px,-2px)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+
+<header class="band hero"><div class="wrap">
+<h1>Restaurion: jak web funguje a co v něm změnit</h1>
+<p class="lead">Pracovní list k projití ve dvou. U každé oblasti je popsáno, jak to funguje dnes, co navrhujeme a kde je potřeba vybrat z možností. Výběr a poznámky se ukládají v tomto prohlížeči. Na konci je souhrn ke zkopírování.</p>
+<div class="flow" aria-label="Hlavní smyčka">
+ <div class="step"><span class="n">1</span><b>Inzerát</b><small>Zadavatel vloží zakázku s termínem a obory, nebo se někdo nabídne.</small><span class="tag">změna: bez registrace</span></div>
+ <div class="step lock"><span class="n">2</span><b>Nástěnka</b><small>Inzerát je veřejný. Nově může být „důvěrný“ a ukazovat jen hrubé údaje.</small><span class="tag">změna: důvěrnost</span></div>
+ <div class="step"><span class="n">3</span><b>Upozornění</b><small>Každý řemeslník se stejným oborem a volnem dostane upozornění.</small></div>
+ <div class="step"><span class="n">4</span><b>Mám zájem</b><small>Přihlášený řemeslník projeví zájem, zadavatel to uvidí.</small></div>
+ <div class="step"><span class="n">5</span><b>Přijetí</b><small>Zadavatel přijme nebo odmítne. Přijetí obsadí termín.</small></div>
+</div>
+<div class="legend"><span><i class="sw" style="background:var(--card)"></i>Dnes</span><span><i class="sw" style="background:var(--ok)"></i>Návrh</span><span><i class="sw" style="background:var(--hero)"></i>Rozhodnutí</span><span><em class="rec">doporučeno</em> náš návrh</span><span class="prog" id="prog">Rozhodnuto 0 z 0</span></div>
+</div></header>
+
+<nav class="scroll" aria-label="Oddíly">
+ <a href="#role">Kdo web používá</a><a href="#typy">Typy inzerátů</a><a href="#vlozeni">Vložení a registrace</a><a href="#duvernost">Důvěrná poptávka</a><a href="#nastenka">Nástěnka</a><a href="#parovani">Párování a upozornění</a><a href="#jednani">Zájem a jednání</a><a href="#pozvanky">Pozvánky</a><a href="#kontakty">Kontakty a soukromí</a><a href="#adresar">Adresář</a><a href="#profil">Profil a přihlášení</a><a href="#sprava">Správa</a><a href="#dal">Co zatím není</a><a href="#souhrn">Souhrn</a>
+</nav>
+
+<main>
+<section class="band" id="role"><div class="wrap">
+<h2>Kdo web používá</h2>
+<table class="stack"><thead><tr><th>Role</th><th>Co na webu dělá</th><th>Co potřebuje</th></tr></thead><tbody>
+<tr><td>Zadavatel (restaurátor, firma, ateliér)</td><td>Shání subdodavatele nebo někoho s licencí MK ČR, často už ve fázi přípravy nabídky do soutěže.</td><td>Rychle zadat poptávku, mít jistotu, že ji nezneužije konkurence.</td></tr>
+<tr><td>Řemeslník nebo restaurátor</td><td>Dostává upozornění na zakázky ve svém oboru, projevuje zájem, nabízí se.</td><td>Vidět relevantní práci, mít kontakt, hlídat si obsazené dny.</td></tr>
+<tr><td>Návštěvník bez přihlášení</td><td>Prohlíží nástěnku a Adresář.</td><td>Nikdy neuvidí kontakty.</td></tr>
+<tr><td>Správce</td><td>Maže nevhodné inzeráty s důvodem, přepíná funkce.</td><td>Hlášení od uživatelů, přehled.</td></tr>
+</tbody></table>
+</div></section>
+
+<section class="band" id="typy"><div class="wrap">
+<h2>Typy inzerátů</h2>
+<div class="types">
+ <div class="type"><i style="background:var(--em)"></i><b>Hledám subdodavatele</b><p class="note">Zakázka s termínem a obory. Spouští upozornění, má přijetí a obsazuje dny.</p></div>
+ <div class="type"><i style="background:var(--am)"></i><b>Hledám zaštítění licencí MK ČR</b><p class="note">Zadavatel potřebuje držitele povolení. Chová se stejně jako subdodávka.</p></div>
+ <div class="type"><i style="background:var(--bl)"></i><b>Nabízím se</b><p class="note">„Mám volno od–do.“ Nespouští upozornění a nic neobsazuje. Zadavatel na něj reaguje tlačítkem „Poptat spolupráci“.</p></div>
+</div>
+<p class="note">Inzerát obsahuje název, popis, obory (kámen, dřevo, malba, kov, zlacení), kraj a obec, případně kulturní památku, termín, odměnu (suma, co je v ceně) a až 6 fotek s popisky. Po čase sám vyprší.</p>
+</div></section>
+
+<section class="band" id="vlozeni"><div class="wrap">
+<h2>Vložení inzerátu a registrace</h2>
+<div class="cols">
+ <div class="box now"><h4>DNES</h4><ul>
+  <li>Po kliknutí na „Přidat inzerát“ se nejdřív otevře přihlášení: e-mail, kód z e-mailu, zaškrtnutí souhlasu s VOP a „Zobrazit mě v Adresáři“ (předvyplněno ano).</li>
+  <li>Teprve potom se otevře formulář. Bez jména (3+ znaky) inzerát nejde uložit.</li>
+  <li>Účet se zakládá sám, heslo není potřeba. Působí to ale jako registrace a odrazuje to.</li></ul></div>
+ <div class="box new"><h4>NÁVRH</h4><ul>
+  <li>Formulář se otevře hned, i bez přihlášení.</li>
+  <li>Poslední krok: „Jméno nebo firma“ a „Kam ti pošleme odpovědi?“ (e-mail).</li>
+  <li>Po kliknutí na Zveřejnit přijde kód, zadá se ve stejném okně a inzerát je venku.</li>
+  <li>Účet vznikne potichu. Vyplnit profil se nabídne až potom a není povinné.</li></ul></div>
+</div>
+<fieldset class="dec" data-id="R1"><legend><code>R1</code>Jak má fungovat vložení bez registrace?</legend>
+ <label><input type="radio" name="R1" value="A · E-mail a kód až na konci formuláře"><span><b>A · E-mail a kód až na konci formuláře</b><em class="rec">doporučeno</em><small>Nejmenší změna, asi 1 den práce. Když člověk zavře okno před zadáním kódu, rozepsaný inzerát zmizí.</small></span></label>
+ <label><input type="radio" name="R1" value="B · Uložit a potvrdit odkazem z e-mailu"><span><b>B · Inzerát se uloží a potvrdí se odkazem z e-mailu</b><small>Jde dokončit později i na jiném zařízení. Dražší, víc míst, kde se musí hlídat nepotvrzené inzeráty.</small></span></label>
+ <label><input type="radio" name="R1" value="C · Nechat přihlášení před formulářem"><span><b>C · Nechat jako dnes</b><small>Přihlášení před formulářem.</small></span></label>
+ <label><input type="radio" name="R1" value="D · Úplně bez e-mailu, jen soukromý odkaz"><span><b>D · Úplně bez e-mailu, jen se soukromým odkazem</b><small>Nedoporučujeme: zadavateli pak nejde poslat, že má zájemce.</small></span></label>
+ <textarea placeholder="Poznámka k R1"></textarea></fieldset>
+<fieldset class="dec" data-id="R2"><legend><code>R2</code>Musí zadavatel vyplnit jméno?</legend>
+ <label><input type="radio" name="R2" value="A · Ano, jedno pole „Jméno nebo firma“"><span><b>A · Ano, jedno pole „Jméno nebo firma“</b><em class="rec">doporučeno</em><small>Řemeslníci vidí, s kým jednají, funguje značka licence u jména.</small></span></label>
+ <label><input type="radio" name="R2" value="B · Ne, na kartě bude „Zadavatel“"><span><b>B · Ne, na kartě bude „Zadavatel“</b><small>Méně polí, ale menší důvěra v inzerát.</small></span></label>
+ <textarea placeholder="Poznámka k R2"></textarea></fieldset>
+<fieldset class="dec" data-id="R3"><legend><code>R3</code>Má se takto založený účet ukázat v Adresáři?</legend>
+ <label><input type="radio" name="R3" value="A · Ne, dokud to sám nezapne"><span><b>A · Ne, dokud to sám nezapne v profilu</b><em class="rec">doporučeno</em><small>Kdo jen vložil poptávku, nečeká, že bude ve veřejném seznamu.</small></span></label>
+ <label><input type="radio" name="R3" value="B · Ano, jako dnes (lze vypnout)"><span><b>B · Ano, jako dnes, lze vypnout</b><small>Adresář rychleji poroste.</small></span></label>
+ <textarea placeholder="Poznámka k R3"></textarea></fieldset>
+<fieldset class="dec" data-id="R4"><legend><code>R4</code>Jak potvrdit souhlas s VOP?</legend>
+ <label><input type="radio" name="R4" value="A · Věta u tlačítka Zveřejnit"><span><b>A · Věta u tlačítka: „Zveřejněním souhlasíš s VOP“</b><em class="rec">doporučeno</em><small>Méně klikání. Je potřeba ověřit, že to text VOP a GDPR připouští.</small></span></label>
+ <label><input type="radio" name="R4" value="B · Zaškrtávátko jako dnes"><span><b>B · Zaškrtávátko jako dnes</b><small>Jednoznačný souhlas, o krok víc.</small></span></label>
+ <textarea placeholder="Poznámka k R4"></textarea></fieldset>
+<fieldset class="dec" data-id="R5"><legend><code>R5</code>Ochrana proti spamu, když inzerát vloží kdokoli</legend>
+ <label><input type="radio" name="R5" value="A · Neviditelná kontrola Cloudflare + limit inzerátů z jedné adresy"><span><b>A · Neviditelná kontrola proti robotům (Cloudflare Turnstile) a limit inzerátů z jedné adresy</b><em class="rec">doporučeno</em><small>Člověk nic nevyplňuje, roboti neprojdou.</small></span></label>
+ <label><input type="radio" name="R5" value="B · Jen stávající limity e-mailů"><span><b>B · Jen stávající limity na e-maily s kódem</b><small>Levnější, slabší.</small></span></label>
+ <textarea placeholder="Poznámka k R5"></textarea></fieldset>
+<fieldset class="dec" data-id="R6"><legend><code>R6</code>Platí to i pro „Nabízím se“?</legend>
+ <label><input type="radio" name="R6" value="A · Ano, stejný postup"><span><b>A · Ano, stejný postup pro všechny typy</b><em class="rec">doporučeno</em></span></label>
+ <label><input type="radio" name="R6" value="B · Jen pro zakázky"><span><b>B · Jen pro zakázky</b></span></label>
+ <textarea placeholder="Poznámka k R6"></textarea></fieldset>
+</div></section>
+
+<section class="band" id="duvernost"><div class="wrap">
+<h2>Důvěrná poptávka před soutěží</h2>
+<p>Restaurátorka často shání lidi ještě před tím, než se uchází o zakázku, a nemá jistotu, že ji získá. Bojí se, že konkurence uvidí její poptávku a využije ji.</p>
+<div class="cols">
+ <div class="box now"><h4>CO DNES UNIKÁ</h4><ul>
+  <li><b>Kdo</b> se chystá soutěžit: jméno zadavatele je na kartě i pro anonymy.</li>
+  <li><b>Co mu chybí</b>: licence MK ČR nebo konkrétní obor.</li>
+  <li><b>Kde a kdy</b>: obec, název objektu, přesné termíny a fotky.</li>
+  <li><b>Koho shání</b>: zájemce a kontakty vidí každý přihlášený, konkurence je může přetáhnout.</li></ul></div>
+ <div class="box"><h4>CO NEUNIKÁ, CO NEHROZÍ</h4><ul>
+  <li>Cena ani dokumentace nabídky se na web nedávají.</li>
+  <li>Veřejné zakázky jsou veřejné i bez nás (Věstník veřejných zakázek, NEN, Hlídač státu). Hledat je přes Restaurion se konkurenci nevyplatí.</li>
+  <li>Riziko je vyšší u neveřejných zakázek (malé zakázky na výzvu, soukromý vlastník, církev). Tam objekt a obec prozradí zakázku úplně.</li>
+  <li>Smlouva o mlčenlivosti nedává smysl, anonymní návštěvník ji nepodepíše.</li></ul></div>
+</div>
+<div class="box new" style="margin-top:18px"><h4>NÁVRH</h4>
+<p style="margin:0">Přepínač <b>„Důvěrná poptávka“</b> ve formuláři. Na nástěnce se pak ukáže jen typ, obory, kraj, měsíc a krátké veřejné shrnutí, místo jména „Restaurátor (ověřená licence)“. Plné údaje uvidí jen ten, koho zadavatelka přijme. Párování dál pracuje s přesnými daty, takže upozornění chodí správným lidem.</p></div>
+
+<fieldset class="dec" data-id="D1"><legend><code>D1</code>Kdy bude poptávka důvěrná?</legend>
+ <label><input type="radio" name="D1" value="A · Přepínač, u subdodávky a licence předem zapnutý"><span><b>A · Přepínač, u „subdodavatele“ a „licence“ předem zapnutý</b><em class="rec">doporučeno</em><small>Chráněno bez přemýšlení, kdo chce veřejně, vypne.</small></span></label>
+ <label><input type="radio" name="D1" value="B · Přepínač, předem vypnutý"><span><b>B · Přepínač, předem vypnutý</b><small>Kdo chce ochranu, musí si ji zapnout.</small></span></label>
+ <label><input type="radio" name="D1" value="C · Vždy důvěrné u těchto typů"><span><b>C · U těchto typů vždy, bez přepínače</b><small>Nejjednodušší, ale veřejné poptávky se pak hůř hledají.</small></span></label>
+ <label><input type="radio" name="D1" value="D · Nezavádět"><span><b>D · Nezavádět</b></span></label>
+ <textarea placeholder="Poznámka k D1"></textarea></fieldset>
+<fieldset class="dec" data-id="D2" data-multi="1"><legend><code>D2</code>Co se u důvěrné poptávky skryje? (lze vybrat víc)</legend>
+ <label><input type="checkbox" value="jméno a kontakt zadavatele"><span><b>Jméno a kontakt zadavatele</b><em class="rec">doporučeno</em><small>Místo jména „Restaurátor (ověřená licence)“. Nejvíc chrání před tím, aby konkurence věděla, kdo soutěží.</small></span></label>
+ <label><input type="checkbox" value="obec a název objektu (zůstane kraj)"><span><b>Obec a název objektu, zůstane jen kraj</b><em class="rec">doporučeno</em></span></label>
+ <label><input type="checkbox" value="přesné termíny (zůstane měsíc)"><span><b>Přesné termíny, zůstane měsíc</b><em class="rec">doporučeno</em></span></label>
+ <label><input type="checkbox" value="fotky"><span><b>Fotky</b><em class="rec">doporučeno</em><small>Z fotky se objekt pozná nejsnáz.</small></span></label>
+ <label><input type="checkbox" value="popis (nahradí ho krátké veřejné shrnutí)"><span><b>Popis, nahradí ho krátké veřejné shrnutí</b><small>Zadavatelka napíše dvě věty, např. „Restaurování kamenné fasády, cca 3 měsíce“.</small></span></label>
+ <textarea placeholder="Poznámka k D2"></textarea></fieldset>
+<fieldset class="dec" data-id="D3"><legend><code>D3</code>Kdy se plné údaje odhalí?</legend>
+ <label><input type="radio" name="D3" value="A · Až po přijetí zájemce"><span><b>A · Až když zadavatelka zájemce přijme</b><em class="rec">doporučeno</em><small>Zájemce do té doby vidí jen hrubé údaje a ví, že jde o předběžnou poptávku.</small></span></label>
+ <label><input type="radio" name="D3" value="B · Po kliknutí na Mám zájem"><span><b>B · Hned po kliknutí na „Mám zájem“</b><small>Pohodlné, ale chrání jen před anonymy, konkurent stačí kliknout.</small></span></label>
+ <label><input type="radio" name="D3" value="C · Po schválení žádosti o detail"><span><b>C · Řemeslník požádá o detail, zadavatelka žádost schválí</b><small>Zadavatelka má veto na konkrétního člověka ještě před přijetím. O krok víc na obou stranách.</small></span></label>
+ <textarea placeholder="Poznámka k D3"></textarea></fieldset>
+<fieldset class="dec" data-id="D4"><legend><code>D4</code>Kdo důvěrnou poptávku vůbec uvidí?</legend>
+ <label><input type="radio" name="D4" value="A · Všichni na nástěnce, jen zkrácenou"><span><b>A · Všichni na nástěnce, ale jen zkrácenou</b><em class="rec">doporučeno</em><small>Poptávku najde i člověk, kterého systém nespároval.</small></span></label>
+ <label><input type="radio" name="D4" value="B · Jen přihlášení"><span><b>B · Jen přihlášení</b><small>Zastaví stahování dat roboty. Konkurent se ale přihlásí snadno.</small></span></label>
+ <label><input type="radio" name="D4" value="C · Jen spárovaní řemeslníci, mimo nástěnku"><span><b>C · Jen řemeslníci, kterým přišlo upozornění, mimo nástěnku</b><small>Nejtěsnější, ale méně lidí se ozve. Nově registrovaný ji neuvidí.</small></span></label>
+ <label><input type="radio" name="D4" value="D · Jen restaurátoři ověření v rejstříku"><span><b>D · Jen restaurátoři ověření v rejstříku MK ČR</b><small>Vyřadí řemeslníky bez licence, kterých je na webu většina.</small></span></label>
+ <textarea placeholder="Poznámka k D4"></textarea></fieldset>
+<fieldset class="dec" data-id="D5"><legend><code>D5</code>Označit poptávku jako předběžnou?</legend>
+ <label><input type="radio" name="D5" value="A · Štítek + přijetí jen jako rezervace"><span><b>A · Štítek „Předběžná poptávka, zakázka není jistá“ a přijetí jen jako rezervace</b><em class="rec">doporučeno</em><small>Řemeslník ví, do čeho jde. Rezervace mu neblokuje dny pro jiné zakázky, dokud zadavatelka zakázku nezíská a nepotvrdí.</small></span></label>
+ <label><input type="radio" name="D5" value="B · Jen štítek"><span><b>B · Jen štítek, přijetí obsadí dny jako dnes</b></span></label>
+ <label><input type="radio" name="D5" value="C · Nic"><span><b>C · Nic</b></span></label>
+ <textarea placeholder="Poznámka k D5"></textarea></fieldset>
+<fieldset class="dec" data-id="D6"><legend><code>D6</code>Skrýt poptávku automaticky?</legend>
+ <label><input type="radio" name="D6" value="A · Ano, podle data „Hledám do“"><span><b>A · Ano, zadavatelka nastaví „Hledám do“ (např. termín podání nabídek)</b><em class="rec">doporučeno</em><small>Poptávka nevisí na webu déle, než je nutné.</small></span></label>
+ <label><input type="radio" name="D6" value="B · Ne, jako dnes (vyprší sama)"><span><b>B · Ne, vyprší jako dnes</b></span></label>
+ <textarea placeholder="Poznámka k D6"></textarea></fieldset>
+</div></section>
+
+<section class="band" id="nastenka"><div class="wrap">
+<h2>Nástěnka</h2>
+<div class="cols">
+ <div class="box now"><h4>DNES</h4><ul>
+  <li>Veřejná, i bez přihlášení. Karty s typem (ikona), místem, termínem, odměnou, jménem zadavatele a tlačítkem „Mám zájem“.</li>
+  <li>Filtry podle typu, oborů a kraje, předvyplněné z profilu.</li>
+  <li>Detail inzerátu s fotkami, seznamem „Co je v ceně“ a u vlastníka seznamem zájemců.</li>
+  <li>Vlastní inzeráty a jednání jsou na stránce „Moje zakázky“.</li></ul></div>
+ <div class="box new"><h4>NÁVRH</h4><ul>
+  <li>Důvěrné poptávky dostanou zkrácenou kartu se štítkem (viz výše).</li>
+  <li>Jinak beze změny.</li></ul></div>
+</div>
+</div></section>
+
+<section class="band" id="parovani"><div class="wrap">
+<h2>Párování a upozornění</h2>
+<div class="cols">
+ <div class="box now"><h4>DNES</h4><ul>
+  <li>Upozornění dostane řemeslník, který má aspoň jeden společný obor, je „k dispozici“ a nemá obsazený celý termín. Stačí částečné volno.</li>
+  <li>Obsazené dny jsou jeho bloky nedostupnosti a přijaté zakázky. Vidí je jen on.</li>
+  <li>Upozornění jsou ve webu a jednou denně ráno v souhrnném e-mailu. Limit je 100 e-mailů denně.</li>
+  <li>„Nabízím se“ upozornění nespouští.</li></ul></div>
+ <div class="box new"><h4>NÁVRH</h4><ul>
+  <li>Zadavatel bez profilu se na web skoro nevrací, takže denní souhrn mu může přijít pozdě.</li></ul></div>
+</div>
+<fieldset class="dec" data-id="N1"><legend><code>N1</code>Jak se zadavatel dozví o zájemci?</legend>
+ <label><input type="radio" name="N1" value="A · Okamžitý e-mail při prvním zájmu"><span><b>A · Okamžitý e-mail při prvním zájmu, další v denním souhrnu</b><em class="rec">doporučeno</em><small>Rychlejší reakce. Spotřebuje víc z denního limitu e-mailů.</small></span></label>
+ <label><input type="radio" name="N1" value="B · Jen denní souhrn jako dnes"><span><b>B · Jen denní souhrn jako dnes</b></span></label>
+ <textarea placeholder="Poznámka k N1"></textarea></fieldset>
+</div></section>
+
+<section class="band" id="jednani"><div class="wrap">
+<h2>Zájem a jednání</h2>
+<div class="box now"><h4>DNES (beze změny)</h4><ul>
+ <li>Řemeslník klikne na „Mám zájem“ a zadavatel dostane upozornění.</li>
+ <li>Zadavatel zájemce přijme nebo odmítne. Odmítnutí vyžaduje krátké zdůvodnění. Přijetí obsadí termín a ověří, že řemeslník nemá celý termín obsazený.</li>
+ <li>Řemeslník může odstoupit, termín se uvolní.</li>
+ <li>Ukončená jednání zůstávají vidět oběma stranám. Vrátit je smí jen ten, kdo je ukončil.</li>
+ <li>Uzavření inzerátu s probíhajícími jednáními chce zprávu pro zájemce. Termíny se uvolní.</li></ul></div>
+</div></section>
+
+<section class="band" id="pozvanky"><div class="wrap">
+<h2>Pozvánky a přímé inzeráty</h2>
+<div class="cols">
+ <div class="box now"><h4>DNES</h4><ul>
+  <li>U „Nabízím se“ může zadavatel poslat pozvánku („Poptat spolupráci“). Vznikne přímý inzerát, který vidí jen autor a pozvaný.</li>
+  <li>Přímý inzerát není na nástěnce ani u nikoho jiného.</li></ul></div>
+ <div class="box new"><h4>NÁVRH</h4><ul>
+  <li>Přímý inzerát je nejsilnější ochrana: kdo zná, koho chce, nemusí nic zveřejňovat.</li>
+  <li>Chybí možnost oslovit víc lidí z Adresáře najednou.</li></ul></div>
+</div>
+<fieldset class="dec" data-id="P1"><legend><code>P1</code>Pozvat víc lidí najednou?</legend>
+ <label><input type="radio" name="P1" value="A · Ano, výběr více lidí z Adresáře"><span><b>A · Ano, vybrat v Adresáři více lidí a poslat jim stejnou poptávku</b><em class="rec">doporučeno</em><small>Levné, přímé inzeráty už existují. Každý pozvaný vidí jen svou pozvánku.</small></span></label>
+ <label><input type="radio" name="P1" value="B · Ne, jednotlivě jako dnes"><span><b>B · Ne, jednotlivě jako dnes</b></span></label>
+ <textarea placeholder="Poznámka k P1"></textarea></fieldset>
+</div></section>
+
+<section class="band" id="kontakty"><div class="wrap">
+<h2>Kontakty a soukromí</h2>
+<div class="box now"><h4>DNES</h4><ul>
+ <li>E-mail, telefon, web, Instagram a WhatsApp vidí každý přihlášený: u inzerátů, u zájemců i v Adresáři.</li>
+ <li>Anonymní návštěvník je nevidí nikdy, místo nich „Kontakty uvidíš po přihlášení“.</li>
+ <li>Bloky nedostupnosti a obsazené dny vidí jen jejich vlastník.</li>
+ <li>Zájemce o zakázku vidí jen její zadavatel.</li></ul></div>
+<p class="note">Návrh: u důvěrné poptávky se kontakt zadavatele skryje spolu se jménem (D2). Jinak se pravidla nemění.</p>
+</div></section>
+
+<section class="band" id="adresar"><div class="wrap">
+<h2>Adresář</h2>
+<div class="box now"><h4>DNES</h4><ul>
+ <li>Veřejný seznam: Firmy, Licencovaní restaurátoři, Bez licence. Filtry podle oboru a kraje.</li>
+ <li>Profil se ukáže, pokud má jméno a souhlas a nevypnul si „Zobrazit mě v Adresáři“.</li>
+ <li>Číslo povolení se samo porovná s veřejným Rejstříkem restaurátorů MK ČR. Zelená značka znamená ověřeno, šedá, že kontrola nevyšla. Výsledek je jen informativní.</li>
+ <li>Tituly se u jmen neukládají.</li></ul></div>
+<p class="note">Návrh: účty založené jen vložením inzerátu se v Adresáři předem neukazují (R3).</p>
+</div></section>
+
+<section class="band" id="profil"><div class="wrap">
+<h2>Profil a přihlášení</h2>
+<div class="box now"><h4>DNES (beze změny)</h4><ul>
+ <li>Přihlášení e-mailem a 6místným kódem, platí 10 minut. Volitelně heslo.</li>
+ <li>Profil: jméno nebo firma, obory, kraj, zkušenosti, „O mně“, odkazy, číslo povolení.</li>
+ <li>Přepínače: „K dispozici pro zakázky“, denní e-mail, Adresář, tmavý vzhled.</li>
+ <li>Bloky nedostupnosti od–do, které vidí jen vlastník.</li></ul></div>
+</div></section>
+
+<section class="band" id="sprava"><div class="wrap">
+<h2>Správa</h2>
+<div class="box now"><h4>DNES</h4><ul>
+ <li>Správce smaže inzerát s důvodem a autor důvod dostane.</li>
+ <li>Uživatelé mohou nahlásit podezřelou licenci, správci přijde e-mail.</li>
+ <li>Správce přepíná funkce: rozdělené filtry, upozornění na obsazené dny, styl značky licence.</li>
+ <li>Jiné rozhraní pro správu není, data se upravují v databázi.</li></ul></div>
+</div></section>
+
+<section class="band" id="dal"><div class="wrap">
+<h2>Co zatím není</h2>
+<p>Hodnocení po spolupráci, přihlášení přes Google nebo Apple, push notifikace, stránkování Adresáře, přehled nahlášených inzerátů pro správce. Na pořadí se dá domluvit později.</p>
+<fieldset class="dec" data-id="X1"><legend><code>X1</code>Co dalšího vás napadlo?</legend>
+ <textarea placeholder="Volné poznámky: co chybí, co je navíc, co je nejdůležitější" style="min-height:110px"></textarea></fieldset>
+</div></section>
+
+<section class="band" id="souhrn"><div class="wrap">
+<h2>Souhrn rozhodnutí</h2>
+<p class="note">Souhrn se skládá sám z vybraných možností a poznámek. Zkopírujte ho a vložte do chatu, podle něj se pak udělají změny.</p>
+<div class="bar"><button id="copy" type="button">Kopírovat souhrn</button><button id="recs" class="sec" type="button">Předvyplnit doporučené</button><button id="clear" class="sec" type="button">Vymazat výběr</button><span id="msg" class="note" role="status"></span></div>
+<div id="sum" aria-live="polite"></div>
+</div></section>
+</main>
+
+<script>
+{
+const KEY='restaurion-navrh-2026-12-06';
+const decs=[...document.querySelectorAll('fieldset.dec')];
+let st={};try{st=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){st={}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const read=f=>{const id=f.dataset.id;const v=[...f.querySelectorAll('input:checked')].map(i=>i.value);const n=f.querySelector('textarea').value.trim();return{id,v,n}};
+const apply=()=>{for(const f of decs){const s=st[f.dataset.id]||{};f.querySelectorAll('input').forEach(i=>{i.checked=(s.v||[]).includes(i.value)});f.querySelector('textarea').value=s.n||''}};
+const render=()=>{const lines=[];let done=0,tot=0;
+ for(const f of decs){const {id,v,n}=read(f);const hasOpts=f.querySelector('input');if(hasOpts){tot++;if(v.length)done++}
+  if(!v.length&&!n)continue;const q=f.querySelector('legend').textContent.replace(id,'').trim();
+  lines.push(id+' '+q+'\n  → '+(v.length?v.join('; '):'(nevybráno)')+(n?'\n  Poznámka: '+n:''))}
+ document.getElementById('prog').textContent='Rozhodnuto '+done+' z '+tot;
+ document.getElementById('sum').textContent=lines.length?'Restaurion, rozhodnutí k návrhu z 6. 12. 2026\n\n'+lines.join('\n\n'):'Zatím nic nevybráno.'};
+for(const f of decs){f.addEventListener('input',()=>{const {id,v,n}=read(f);st[id]={v,n};save();render()})}
+document.getElementById('copy').addEventListener('click',async()=>{const m=document.getElementById('msg');try{await navigator.clipboard.writeText(document.getElementById('sum').textContent);m.textContent='Zkopírováno.'}catch(e){m.textContent='Kopírování nešlo, označte text ručně.'}});
+document.getElementById('recs').addEventListener('click',()=>{for(const f of decs){const id=f.dataset.id;const s=st[id]||{v:[],n:''};if(s.v&&s.v.length)continue;const r=[...f.querySelectorAll('label')].filter(l=>l.querySelector('.rec')).map(l=>l.querySelector('input').value);if(r.length)st[id]={v:r,n:s.n||''}}save();apply();render()});
+document.getElementById('clear').addEventListener('click',()=>{st={};save();apply();render()});
+apply();render();
+}
+</script>
+</body></html>

@@ -61,7 +61,8 @@ D1 backups (local, not in git): `~/Personal/workspace/restaurion/backups/backup-
 | 1 | Try the app on https://restaurion.pages.dev: log in with the shown test code, fill the profile, turn on "Zobrazit mě v Adresáři", post a job and an offer. | owner | own profile appears in Adresář; job and offer appear in their tabs | any 5xx – read `wrangler pages deployment tail` |
 | 3 | Log in by code, set a password in the profile, log out, log in with the password; then try "Zapomenuté heslo?". | owner | both logins work; after the reset the old password fails | any 5xx – read `wrangler pages deployment tail` |
 | 4 | Test on an iPhone (Safari): login, selects, modals, dark mode. | owner | no layout breaks | – |
-| 5 | Phase 2 candidates: Google / Apple sign-in, directory pagination, transactional accept, an admin view for reported listings. | next session | a plan in `docs/`, agreed with the owner before code | – |
+| 5 | Epic RPOP (personal-ops `tasks/restaurion/RPOP.yml`): D67 posting without registration, D68 confidential listing, D69 preliminary listing + soft reservation, D70 instant interest e-mail, D71 multi-invite, then D72 (Adresář pagination, Google sign-in, reported-listings count). Proposal and owner form: `docs/proposals/2026-12-06-*`. `[decided by owner 2026-12-17]` | next session | one task per decision, each with tests, `scripts/e2e-local.sh` and AGENTS.md §2 updated | a decision turns out to conflict with VOP or GDPR – ask the owner |
+| 6 | Transactional accept (open risk 3). | later | – | – |
 
 ## 4. How to resume in a new session
 
