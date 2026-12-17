@@ -13,18 +13,21 @@ import {
   sha256Hex,
 } from '../_shared.ts';
 import type { PagesContext } from '../_shared.ts';
+import { turnstileConfigured, verifyTurnstile } from '../_lib/turnstile.ts';
 
 /**
  * POST /api/auth/request-code {email}
  * 6místný kód (platnost 10 minut), uložený jako SHA-256 hash v login_codes. Limit 5/h na e-mail
  * a 20/h na IP. Bez RESEND_API_KEY/RESEND_FROM se kód jen vypíše do konzole (lokální vývoj);
  * s TEST_LOGIN_ECHO=1 (a bez Resendu) ho vrátí v odpovědi jako testCode. Jen pro testování.
+ * D67: purpose='listing' (zveřejnění inzerátu bez přihlášení) vyžaduje turnstileToken, když je nastaven
+ * TURNSTILE_SECRET_KEY (jinak 403); e-mail pak mluví o zveřejnění inzerátu.
  */
 export async function onRequestPost(context: PagesContext): Promise<Response> {
   const { request, env } = context;
   if (!env.DB) return noDb();
 
-  const body = await readJson<{ email?: unknown }>(request);
+  const body = await readJson<{ email?: unknown; purpose?: unknown; turnstileToken?: unknown }>(request);
   if (!body) return badJson();
 
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
@@ -32,7 +35,24 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     return jsonResponse({ error: 'Zadejte platnou e-mailovou adresu.', fieldErrors: { email: 'Neplatný e-mail.' } }, 400);
   }
 
+  const forListing = body.purpose === 'listing';
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  // Checked before the rate limits, so a bot without a token uses up nobody's budget.
+  if (forListing && turnstileConfigured(env)) {
+    const human = await verifyTurnstile({
+      secret: env.TURNSTILE_SECRET_KEY as string,
+      token: body.turnstileToken,
+      ip: request.headers.get('CF-Connecting-IP'),
+      url: env.TURNSTILE_VERIFY_URL,
+    });
+    if (!human) {
+      return jsonResponse(
+        { error: 'Ověření, že nejsi robot, se nepovedlo. Zkus to prosím znovu.', fieldErrors: { turnstile: 'Ověření selhalo.' } },
+        403
+      );
+    }
+  }
+
   const okEmail = await rateLimit(env.DB, 'code-email', email, 5, 60);
   const okIp = okEmail && (await rateLimit(env.DB, 'code-ip', ip, 20, 60));
   if (!okEmail || !okIp) {
@@ -70,17 +90,17 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       to: email,
       kind: 'login_code',
       profileId: profile?.id ?? null,
-      subject: `${code} je váš přihlašovací kód do Restaurion`,
+      subject: forListing ? `${code} je kód pro zveřejnění inzerátu na Restaurion` : `${code} je váš přihlašovací kód do Restaurion`,
       html: `
         <div style="font-family: sans-serif; color: #111111; max-width: 520px; margin: 0 auto; border: 2px solid #111111; border-radius: 16px; padding: 24px; background: #FFFDF7;">
           <div style="background: #FEF08A; border: 2px solid #111111; border-radius: 10px; padding: 8px 14px; display: inline-block; font-weight: 800; font-size: 12px; margin-bottom: 16px;">
-            RESTAURION – PŘIHLÁŠENÍ BEZ HESLA
+            ${forListing ? 'RESTAURION – ZVEŘEJNĚNÍ INZERÁTU' : 'RESTAURION – PŘIHLÁŠENÍ BEZ HESLA'}
           </div>
-          <h2 style="margin: 0 0 12px 0; font-size: 20px;">Váš jednorázový přihlašovací kód</h2>
+          <h2 style="margin: 0 0 12px 0; font-size: 20px;">${forListing ? 'Kód pro zveřejnění vašeho inzerátu' : 'Váš jednorázový přihlašovací kód'}</h2>
           <div style="font-family: monospace; font-size: 32px; font-weight: 800; letter-spacing: 6px; padding: 16px; background: #FFFFFF; border: 2px solid #111111; border-radius: 12px; text-align: center; margin-bottom: 16px;">
             ${escapeHtml(code)}
           </div>
-          <p style="font-size: 13px; color: #444;">Kód platí 10 minut. Pokud jste o přihlášení nežádali, tento e-mail můžete ignorovat.</p>
+          <p style="font-size: 13px; color: #444;">${forListing ? 'Zadejte ho v okně s inzerátem. Odpovědi na inzerát vám budeme posílat na tuto adresu.' : ''} Kód platí 10 minut. Pokud jste o ${forListing ? 'zveřejnění inzerátu' : 'přihlášení'} nežádali, tento e-mail můžete ignorovat.</p>
         </div>
       `,
     });

@@ -457,7 +457,8 @@ export default function Home() {
     setTimeout(() => void loadJobs(), 0);
   };
 
-  const openCreate = () => requireLogin(() => setIsCreateOpen(true));
+  // D67: posting needs no login first; the modal asks for name and e-mail at the end.
+  const openCreate = () => setIsCreateOpen(true);
   const openNotifications = () => requireLogin(() => setIsNotifOpen(true));
   const openProfileWithHint = () => {
     setIsCreateOpen(false);
@@ -866,6 +867,12 @@ export default function Home() {
           onClose={() => setIsCreateOpen(false)}
           onCreated={() => void loadJobs()}
           onNeedProfile={openProfileWithHint}
+          anonymous={!user}
+          onSignedIn={(u) => {
+            setUser(u);
+            setActionError('');
+          }}
+          onOpenVop={() => setIsVopOpen(true)}
         />
       )}
 

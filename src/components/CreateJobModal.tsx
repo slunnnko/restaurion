@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { MvpJobType, MvpMonumentStatus, PublicJob, RewardType } from '@/types/api';
+import { MvpJobType, MvpMonumentStatus, OwnProfile, PublicJob, RewardType } from '@/types/api';
 import { api, ApiError } from '@/lib/api';
 import { CRAFT_CATEGORIES, toCraftIds } from '@/lib/crafts';
 import { REGIONS } from '@/lib/regions';
@@ -28,7 +28,8 @@ import { INVITE_RESPOND_DAYS } from '@/lib/matching';
 import { MAX_DESCRIPTION, MAX_JOB_PHOTOS, MAX_PHOTO_CAPTION } from '@/lib/limits';
 import { jobPhotoList, LEGACY_PHOTO_ID } from '@/lib/photos';
 import { HammerLogo } from './HammerLogo';
-import { ShieldCheck, CheckCircle2, UserCheck, Trash2 } from 'lucide-react';
+import { Turnstile, TURNSTILE_SITE_KEY } from './Turnstile';
+import { ShieldCheck, CheckCircle2, UserCheck, Trash2, Mail, KeyRound, User } from 'lucide-react';
 
 interface CreateJobModalProps {
   onClose: () => void;
@@ -44,6 +45,12 @@ interface CreateJobModalProps {
   onSaved?: () => void;
   /** D40: poptávka jen pro autora této nabídky (přímý inzerát mimo nástěnku); předvyplní obory, termín a kraj z nabídky. */
   directOffer?: PublicJob;
+  /** D67: nepřihlášený návštěvník; poslední krok chce jméno a e-mail, kód se zadá tady a účet se založí tiše. */
+  anonymous?: boolean;
+  /** D67: kód ověřen, relace je vytvořená (rodič nastaví uživatele, inzerát se teprve ukládá). */
+  onSignedIn?: (user: OwnProfile) => void;
+  /** Otevře VOP (věta o souhlasu u tlačítka). */
+  onOpenVop?: () => void;
 }
 
 const JOB_TYPES: { id: MvpJobType; label: string; hint: string }[] = [
@@ -73,6 +80,9 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
   editJob,
   onSaved,
   directOffer,
+  anonymous = false,
+  onSignedIn,
+  onOpenVop,
 }) => {
   const today = todayIso();
   const isEdit = Boolean(editJob);
@@ -99,6 +109,16 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [notified, setNotified] = useState<number | null>(null);
+  // D67: contact step for an anonymous visitor; the draft stays in this component only.
+  const needsContact = anonymous && !isEdit && !directOffer;
+  const [phase, setPhase] = useState<'form' | 'code'>('form');
+  const [contactName, setContactName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [testCode, setTestCode] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
+  const [turnstileBroken, setTurnstileBroken] = useState(false);
   // Photos (D45, up to 6): `newPhotos` are downscaled blobs waiting for upload; `removedIds` marks existing photos for deletion (edit).
   const existingPhotos = editJob ? jobPhotoList(editJob) : [];
   const [newPhotos, setNewPhotos] = useState<{ key: string; blob: Blob; preview: string; caption: string }[]>([]);
@@ -261,36 +281,91 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
         onClose();
         return;
       }
-      const data = await api<{ job: PublicJob; notified: number }>('/api/jobs', {
-        method: 'POST',
-        body: {
-          title: title.trim(),
-          description: description.trim(),
-          jobType,
-          ...(isOffer ? {} : { monumentStatus, monumentName: monumentName.trim() || undefined }),
-          crafts,
-          region,
-          city: city.trim(),
-          dateFrom,
-          dateTo,
-          ...rewardBody(),
-          ...(directOffer ? { directOfferId: directOffer.id } : {}),
-        },
-      });
-      if (newPhotos.length > 0) setPhotoWarning(await syncPhotos(data.job.id));
-      setNotified(data.notified);
-      onCreated();
+      if (needsContact) await sendListingCode();
+      else await createJob();
     } catch (err) {
-      if (err instanceof ApiError && err.fieldErrors?.profile === 'name') {
-        onNeedProfile();
-        return;
-      }
-      if (err instanceof ApiError) {
-        setError(err.fieldErrors && Object.keys(err.fieldErrors).length > 0 ? 'Zkontroluj zvýrazněná pole.' : err.message);
-        setFieldErrors(err.fieldErrors ?? {});
-      } else {
-        setError('Inzerát se nepodařilo uložit.');
-      }
+      showError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Body of a new listing (POST /api/jobs). */
+  const newJobBody = (): Record<string, unknown> => ({
+    title: title.trim(),
+    description: description.trim(),
+    jobType,
+    ...(isOffer ? {} : { monumentStatus, monumentName: monumentName.trim() || undefined }),
+    crafts,
+    region,
+    city: city.trim(),
+    dateFrom,
+    dateTo,
+    ...rewardBody(),
+    ...(directOffer ? { directOfferId: directOffer.id } : {}),
+  });
+
+  const createJob = async () => {
+    const data = await api<{ job: PublicJob; notified: number }>('/api/jobs', { method: 'POST', body: newJobBody() });
+    if (newPhotos.length > 0) setPhotoWarning(await syncPhotos(data.job.id));
+    setNotified(data.notified);
+    onCreated();
+  };
+
+  const showError = (err: unknown) => {
+    if (err instanceof ApiError && err.fieldErrors?.profile === 'name') {
+      onNeedProfile();
+      return;
+    }
+    if (err instanceof ApiError) {
+      setError(err.fieldErrors && Object.keys(err.fieldErrors).length > 0 ? 'Zkontroluj zvýrazněná pole.' : err.message);
+      setFieldErrors(err.fieldErrors ?? {});
+    } else {
+      setError('Inzerát se nepodařilo uložit.');
+    }
+  };
+
+  /** D67 step 1: check the draft on the server, then send the code (Turnstile token is single-use). */
+  const sendListingCode = async () => {
+    if (contactName.trim().length < 3) {
+      setError('Zkontroluj zvýrazněná pole.');
+      setFieldErrors({ name: 'Vyplň jméno nebo název firmy (aspoň 3 znaky).' });
+      return;
+    }
+    await api('/api/jobs', { method: 'POST', body: { ...newJobBody(), validateOnly: true } });
+    try {
+      const res = await api<{ ok: true; testCode?: string }>('/api/auth/request-code', {
+        method: 'POST',
+        body: { email: contactEmail.trim(), purpose: 'listing', ...(turnstileToken ? { turnstileToken } : {}) },
+      });
+      setTestCode(res.testCode ?? '');
+      setCode(res.testCode ?? '');
+      setPhase('code');
+    } finally {
+      setTurnstileReset((n) => n + 1);
+    }
+  };
+
+  /** D67 step 2: the code creates the account silently, then the draft is posted. */
+  const confirmListingCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setError('');
+    setFieldErrors({});
+    setBusy(true);
+    let signedIn = false;
+    try {
+      const data = await api<{ user: OwnProfile }>('/api/auth/verify-code', {
+        method: 'POST',
+        body: { email: contactEmail.trim(), code: code.trim(), consent: true, source: 'listing', name: contactName.trim() },
+      });
+      signedIn = true;
+      onSignedIn?.(data.user);
+      await createJob();
+    } catch (err) {
+      // After sign-in the visitor is a user: back to the form (without the contact step) to fix the listing.
+      if (signedIn || (err instanceof ApiError && err.fieldErrors?.name)) setPhase('form');
+      showError(err);
     } finally {
       setBusy(false);
     }
@@ -306,6 +381,11 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
           <h3 className="font-serif text-xl font-bold text-[#111111] dark:text-white mb-1">
             {isEdit ? (photoWarning ? 'Změny jsou uložené, fotka ne.' : 'Změny jsou uložené.') : directOffer ? `Poptávka je odeslaná: ${directOffer.poster.name}.` : isOffer ? 'Nabídka je venku.' : `Inzerát je venku. Upozornili jsme ${pluralCraftsmen(notified)}.`}
           </h3>
+          {phase === 'code' && contactEmail.trim() && (
+            <p className="text-sm font-semibold text-stone-700 dark:text-stone-300">
+              Odpovědi ti pošleme na {contactEmail.trim()}. Kontakty a Adresář nastavíš v Můj profil.
+            </p>
+          )}
           {photoWarning && (
             <div className="mt-3 text-left">
               <ErrorBox message={photoWarning} />
@@ -338,6 +418,60 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
         </div>
       )}
 
+      {phase === 'code' ? (
+        <form onSubmit={confirmListingCode} className="space-y-4">
+          <p className="text-sm font-semibold text-[#111111] dark:text-stone-200">
+            Poslali jsme kód na <span className="font-extrabold">{contactEmail.trim()}</span>. Zadej ho a inzerát se zveřejní.
+          </p>
+          {testCode && (
+            <div role="status" className="p-3 rounded-xl bg-[#FEF08A] border-2 border-[#111111] text-xs font-extrabold text-[#111111]">
+              Testovací režim: tvůj kód je {testCode}
+            </div>
+          )}
+          <div>
+            <label htmlFor="listing-code" className={labelCls}>
+              6místný kód z e-mailu
+            </label>
+            <div className="relative">
+              <KeyRound className={`${btnIconCls} absolute left-3.5 top-1/2 -translate-y-1/2 text-[#111111] dark:text-stone-300 pointer-events-none`} />
+              <input
+                id="listing-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                required
+                autoFocus
+                placeholder="123456"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                className={`${inputCls} pl-10 tracking-[0.4em]`}
+              />
+            </div>
+            <FieldError message={fieldErrors.code} />
+          </div>
+          {error && <ErrorBox message={error} />}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                setPhase('form');
+                setCode('');
+                setTestCode('');
+                setError('');
+                setFieldErrors({});
+              }}
+              className="text-xs font-extrabold underline underline-offset-2 text-[#111111] dark:text-stone-200 cursor-pointer"
+            >
+              Zpět k inzerátu
+            </button>
+            <button type="submit" disabled={busy || code.length !== 6} className={primaryBtn}>
+              {busy ? 'Zveřejňuji…' : 'Zveřejnit inzerát'}
+            </button>
+          </div>
+        </form>
+      ) : (
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <span className={labelCls}>Typ inzerátu</span>
@@ -654,17 +788,88 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
           {photoError && <p className="mt-1 text-xs font-bold text-red-700 dark:text-red-400">{photoError}</p>}
         </div>
 
+        {needsContact && (
+          <div className="space-y-3 p-4 rounded-xl border-2 border-[#111111] dark:border-stone-500 bg-white/60 dark:bg-white/5">
+            <div>
+              <label htmlFor="listing-name" className={labelCls}>
+                Jméno nebo firma
+              </label>
+              <div className="relative">
+                <User className={`${btnIconCls} absolute left-3.5 top-1/2 -translate-y-1/2 text-[#111111] dark:text-stone-300 pointer-events-none`} />
+                <input
+                  id="listing-name"
+                  type="text"
+                  required
+                  minLength={3}
+                  maxLength={80}
+                  autoComplete="name"
+                  placeholder="Jan Novák nebo Ateliér Novák s.r.o."
+                  value={contactName}
+                  onChange={(e) => setContactName(e.target.value)}
+                  className={`${inputCls} pl-10`}
+                />
+              </div>
+              <FieldError message={fieldErrors.name} />
+            </div>
+            <div>
+              <label htmlFor="listing-email" className={labelCls}>
+                Kam ti pošleme odpovědi?
+              </label>
+              <div className="relative">
+                <Mail className={`${btnIconCls} absolute left-3.5 top-1/2 -translate-y-1/2 text-[#111111] dark:text-stone-300 pointer-events-none`} />
+                <input
+                  id="listing-email"
+                  type="email"
+                  required
+                  maxLength={200}
+                  autoComplete="email"
+                  placeholder="jmeno@domena.cz"
+                  value={contactEmail}
+                  onChange={(e) => setContactEmail(e.target.value)}
+                  className={`${inputCls} pl-10`}
+                />
+              </div>
+              <FieldError message={fieldErrors.email} />
+              <p className="mt-1 text-[11px] font-semibold text-stone-600 dark:text-stone-400">
+                Pošleme ti kód pro potvrzení. Heslo nepotřebuješ; v Adresáři nebudeš, dokud to nezapneš v profilu.
+              </p>
+            </div>
+            <Turnstile onToken={setTurnstileToken} resetKey={turnstileReset} onLoadError={() => setTurnstileBroken(true)} />
+            {turnstileBroken && (
+              <p className="text-xs font-bold text-red-700 dark:text-red-400">
+                Ověření proti robotům se nenačetlo. Vypni blokování obsahu pro tuto stránku a zkus to znovu.
+              </p>
+            )}
+            <FieldError message={fieldErrors.turnstile} />
+          </div>
+        )}
+
         {error && <ErrorBox message={error} />}
+
+        {needsContact && (
+          <p className="text-xs font-semibold text-stone-700 dark:text-stone-300 text-right">
+            Zveřejněním souhlasíš s{' '}
+            <button type="button" onClick={onOpenVop} className="underline underline-offset-2 font-extrabold cursor-pointer">
+              VOP
+            </button>{' '}
+            a se zpracováním osobních údajů.
+          </p>
+        )}
 
         <div className="flex items-center justify-end gap-2.5 pt-2">
           <button type="button" onClick={onClose} className={secondaryBtn}>
             Zrušit
           </button>
-          <button type="submit" disabled={busy} className={primaryBtn}>
-            {busy ? 'Ukládám…' : isEdit ? 'Uložit změny' : directOffer ? 'Poslat poptávku' : 'Zveřejnit inzerát'}
+          <button
+            type="submit"
+            disabled={busy || (needsContact && Boolean(TURNSTILE_SITE_KEY) && !turnstileToken && !turnstileBroken)}
+            className={primaryBtn}
+          >
+            {busy ? (needsContact ? 'Odesílám kód…' : 'Ukládám…') : isEdit ? 'Uložit změny' : directOffer ? 'Poslat poptávku' : 'Zveřejnit inzerát'}
           </button>
         </div>
       </form>
+      )}
     </ModalShell>
   );
 };

@@ -283,10 +283,15 @@ export interface FeatureFlags {
 
 // ---- Endpoints ----
 // GET  /api/auth/me                         → { user: OwnProfile | null }
-// POST /api/auth/request-code  {email}      → { ok: true, testCode?: string } | 429 | 502 { error }
+// POST /api/auth/request-code  {email, purpose?: 'listing', turnstileToken?} → { ok: true, testCode?: string } | 429 | 502 { error }
+//   purpose 'listing' (D67, publishing a listing without a session): with TURNSTILE_SECRET_KEY set, turnstileToken must pass
+//   Cloudflare siteverify, else 403 fieldErrors.turnstile (checked before the rate limits). The e-mail talks about the listing.
 //   testCode only when Resend is NOT configured AND the TEST_LOGIN_ECHO=1 env var is set (testing only).
 // POST /api/auth/verify-code   {email, code, consent: true, directoryVisible?: boolean, newPassword?: string} → { user: OwnProfile } + Set-Cookie
 //   directoryVisible is applied only when the profile is created (default true).
+//   source 'listing' + name (D67, "Jméno nebo firma", required: < 3 characters → 400 fieldErrors.name before any attempt is used):
+//   a NEW profile gets that name and directory_visible 0; an EXISTING profile keeps its Adresář setting and gets the name only
+//   when its own is missing.
 //   newPassword (10..200 chars, else 400 fieldErrors.newPassword) sets/resets the password and logs out all older sessions.
 // POST /api/auth/login-password {email, password} → { user: OwnProfile } + Set-Cookie | 401 (one message for every failure) | 429
 // POST /api/auth/password      {currentPassword?, newPassword} → { user: OwnProfile } (needs a session; currentPassword is
@@ -299,6 +304,8 @@ export interface FeatureFlags {
 //                                             'closed', regardless of dates, newest first, max 100; 401 without a session
 // POST /api/jobs  {title, description? (max 5000 characters, D45), jobType, monumentStatus?, monumentName?, crafts[], region, city,
 //                  dateFrom, dateTo, rewardType?, rewardAmount?, rewardCurrency?, rewardScope?, directOfferId?}  → 201 { job: PublicJob, notified: number }
+//   validateOnly: true (D67) → 200 { ok: true } or 400 fieldErrors; no session needed, nothing is stored, no rate limit.
+//   Rate limit (D67): 10 new listings per IP and hour (job-create), else 429.
 //   directOfferId (D40): the job is created with visibility 'direct' (not on the board), direct_to = the offer's author, NO
 //   matching notifications, and an invitation (engagement initiated_by 'poster', respond_by = today + 3) plus an 'invited'
 //   notification are created in the same db.batch. Only jobs (not offers); the offer must be active, not mine, and

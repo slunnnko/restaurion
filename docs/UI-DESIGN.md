@@ -37,7 +37,7 @@ Aplikace plně podporuje **Světlý (výchozí)** i **Tmavý režim** přes tř�
 
 ## 3. Závazné barvy a ikony typů inzerátů (`JobCard.tsx`, `CreateJobModal.tsx`)
 
-Tyto tři typy inzerátů (zakládá je kdokoli přihlášený) mají pevně dané barvy a ikony – **nikdy je neměň**:
+Tyto tři typy inzerátů (zakládá je kdokoli; anonym vyplní jméno a e-mail na konci formuláře, D67) mají pevně dané barvy a ikony – **nikdy je neměň**:
 
 1. **Hledám subdodavatele (`subcontract_needed`):**
    - **Ikona:** Kladívko (`<HammerLogo />` ze `src/components/HammerLogo.tsx`)
@@ -82,6 +82,7 @@ Tyto tři typy inzerátů (zakládá je kdokoli přihlášený) mají pevně dan
 - **Karta Adresáře (`DirectoryCard.tsx`):** jméno, odznak skupiny (`Firma` modrá, `Licencovaný restaurátor` zelená, `Bez licence` bílá), obory, region, zkušenosti, číslo povolení s dovětkem `(uvádí sám)`; žádný odznak ověření (D25). Řádek kontaktů (ikona + popisek: telefon, e-mail, web, Instagram; WhatsApp a Facebook se od D55 nezobrazují) vidí jen přihlášený; anonym má tlačítko **`Kontakty uvidíš po přihlášení`**. Žádná informace o dostupnosti.
 - **Kontakty u inzerátu:** stejný řádek kontaktů zadavatele na `JobCard` pro každého přihlášeného. U nabídky `Nabízím se` je termín popsán jako `Volno` a vlastník vidí zájemce jako čipy (D37, viz `Zájemci`) bez tlačítek přijmout / odmítnout.
 - **Formulář inzerátu:** třetí typ `Nabízím se` (modrá, `UserCheck`); štítky termínu `Volno od` / `Volno do`, úspěch `Nabídka je venku.`
+- **Zveřejnění bez přihlášení (D67):** `Přidat inzerát` otevře `CreateJobModal` i anonymovi. Na konci formuláře je rámeček s poli `Jméno nebo firma` (ikona `User`) a `Kam ti pošleme odpovědi?` (ikona `Mail`), widget Cloudflare Turnstile (`src/components/Turnstile.tsx`, téma `auto`) a nad tlačítky věta `Zveřejněním souhlasíš s VOP a se zpracováním osobních údajů.` (VOP je odkaz, žádné zaškrtávátko). `Zveřejnit inzerát` pošle kód; ve stejném okně se pak místo formuláře ukáže pole `6místný kód z e-mailu` s odkazem `Zpět k inzerátu` a tlačítkem `Zveřejnit inzerát`.
 - **Přihlášení:** druhé zaškrtávátko (výchozí zaškrtnuto) `Můj profil bude vidět v Adresáři (můžeš změnit v profilu)`.
 - **Patička:** vlevo `Restaurion – platforma pro památková řemesla` (pevný text), vpravo `Všeobecné obchodní podmínky (VOP)`.
 - **Pole „Fotka (nepovinné)“ (`CreateJobModal.tsx`, D34):** před tlačítky; náhled 96×64 px s 2px rámečkem, `Vybrat fotku` / `Vybrat jinou` (`secondaryBtn`, skrytý `input[type=file]` s `accept="image/jpeg,image/png,image/webp"`) a `Odebrat` (`dangerBtn`). Soubor se v prohlížeči zmenší (`src/lib/image.ts`). Při vytvoření se fotka nahraje až po uložení inzerátu; když selže, inzerát zůstane a v potvrzení se ukáže chyba.

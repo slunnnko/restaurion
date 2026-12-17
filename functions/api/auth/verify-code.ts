@@ -1,12 +1,15 @@
 import { badJson, createSession, jsonResponse, loadOwnProfile, noDb, rateLimit, readJson, sha256Hex } from '../_shared.ts';
 import type { PagesContext } from '../_shared.ts';
 import { hashPassword, validateNewPassword } from '../_lib/password.ts';
+import { deriveDirectoryGroup, listingNameColumns } from '../_lib/validate.ts';
 
 const MAX_ATTEMPTS = 5;
 
 /**
  * POST /api/auth/verify-code {email, code, consent: true, directoryVisible?: boolean, newPassword?: string}
  * S newPassword (reset hesla) se heslo nastaví a smažou se všechny dosavadní relace uživatele.
+ * D67: source='listing' + name ("Jméno nebo firma", povinné, 3+ znaky) = tiché založení účtu při zveřejnění inzerátu:
+ * nový profil dostane jméno a directory_visible=0; existující profil jen doplní jméno, když chybí, Adresář nemění.
  * Max. 5 pokusů na nejnovější kód e-mailu, 30/h na IP. directoryVisible=false skryje i existující profil (true nikdy nezapne zpět). Vytvoří profil, nastaví consent_at a cookie `restaurion_session` na 30 dní.
  */
 export async function onRequestPost(context: PagesContext): Promise<Response> {
@@ -14,7 +17,15 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
   if (!env.DB) return noDb();
   const db = env.DB;
 
-  const body = await readJson<{ email?: unknown; code?: unknown; consent?: unknown; directoryVisible?: unknown; newPassword?: unknown }>(request);
+  const body = await readJson<{
+    email?: unknown;
+    code?: unknown;
+    consent?: unknown;
+    directoryVisible?: unknown;
+    newPassword?: unknown;
+    source?: unknown;
+    name?: unknown;
+  }>(request);
   if (!body) return badJson();
 
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
@@ -30,6 +41,14 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
   }
 
   // Validated before any code attempt is consumed.
+  const forListing = body.source === 'listing';
+  const listingName = forListing ? listingNameColumns(body.name) : null;
+  if (forListing && !listingName) {
+    return jsonResponse(
+      { error: 'Vyplň jméno nebo název firmy (aspoň 3 znaky).', fieldErrors: { name: 'Aspoň 3 znaky.' } },
+      400
+    );
+  }
   let newPassword: string | null = null;
   if (body.newPassword !== undefined && body.newPassword !== null) {
     const pwError = validateNewPassword(body.newPassword);
@@ -82,11 +101,31 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     await db.prepare(`DELETE FROM login_codes WHERE email = ?`).bind(email).run();
 
     let profile = await db
-      .prepare(`SELECT id FROM profiles WHERE LOWER(email) = ? LIMIT 1`)
+      .prepare(`SELECT id, name FROM profiles WHERE LOWER(email) = ? LIMIT 1`)
       .bind(email)
-      .first<{ id: string }>();
+      .first<{ id: string; name: string | null }>();
 
-    if (!profile) {
+    if (!profile && listingName) {
+      // D67: a silent account from the listing form starts hidden from the Adresář.
+      const newUserId = `u-${crypto.randomUUID().slice(0, 8)}`;
+      await db
+        .prepare(
+          `INSERT INTO profiles (id, name, first_name, last_name, company_name, directory_group, role, verification_status,
+             region, city, bio, email, availability, consent_at, directory_visible)
+           VALUES (?, ?, ?, ?, ?, ?, 'unlicensed_craftsman', 'not_applicable', '', '—', '', ?, 'available_now', datetime('now'), 0)`
+        )
+        .bind(
+          newUserId,
+          listingName.name,
+          listingName.first,
+          listingName.last,
+          listingName.company,
+          deriveDirectoryGroup(null, listingName.company),
+          email
+        )
+        .run();
+      profile = { id: newUserId, name: listingName.name };
+    } else if (!profile) {
       const newUserId = `u-${crypto.randomUUID().slice(0, 8)}`;
       // Opt-out: listed in the directory unless the login form said otherwise.
       const directoryVisible = body.directoryVisible === false ? 0 : 1;
@@ -97,7 +136,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         )
         .bind(newUserId, email, directoryVisible)
         .run();
-      profile = { id: newUserId };
+      profile = { id: newUserId, name: '' };
     } else {
       await db
         .prepare(`UPDATE profiles SET consent_at = datetime('now') WHERE id = ? AND consent_at IS NULL`)
@@ -106,6 +145,13 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       // An opt-out at login always hides the profile; `true` never re-enables someone who opted out.
       if (body.directoryVisible === false) {
         await db.prepare(`UPDATE profiles SET directory_visible = 0 WHERE id = ?`).bind(profile.id).run();
+      }
+      // D67: an existing account keeps its name and Adresář setting; the form only fills a missing name.
+      if (listingName && (profile.name ?? '').trim().length < 3) {
+        await db
+          .prepare(`UPDATE profiles SET name = ?, first_name = ?, last_name = ?, company_name = ?, directory_group = CASE WHEN TRIM(COALESCE(licence_number, '')) <> '' THEN 'licensed' ELSE ? END WHERE id = ?`)
+          .bind(listingName.name, listingName.first, listingName.last, listingName.company, deriveDirectoryGroup(null, listingName.company), profile.id)
+          .run();
       }
     }
 

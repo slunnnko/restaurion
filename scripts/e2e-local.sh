@@ -29,7 +29,7 @@ d1 --command "UPDATE profiles SET accepting_jobs = 0" > /dev/null
 
 echo "== start wrangler pages dev on :$PORT"
 # admin@e2e.test is the only administrator (ADMIN_EMAILS).
-npx wrangler pages dev "$STUB" --port $PORT --d1 DB=4aab6ba2-9391-49b4-8f52-d57792274bb9 --r2 JOB_PHOTOS --binding ADMIN_EMAILS=admin@e2e.test --binding RRKP_BASE_URL=http://127.0.0.1:9 > "$LOG" 2>&1 &
+npx wrangler pages dev "$STUB" --port $PORT --d1 DB=4aab6ba2-9391-49b4-8f52-d57792274bb9 --r2 JOB_PHOTOS --binding ADMIN_EMAILS=admin@e2e.test --binding RRKP_BASE_URL=http://127.0.0.1:9 --binding JOB_CREATE_LIMIT_PER_HOUR=1000 > "$LOG" 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null; pkill -P $SERVER 2>/dev/null; rm -rf "$JARS"' EXIT
 for _ in $(seq 1 60); do curl -s -o /dev/null "$BASE/api/jobs" && break; sleep 1; done
@@ -273,7 +273,8 @@ eq "anonymous directory -> 200" "$CODE" 200
 DIR_ANON="$BODY"
 eq "anonymous directory lists profiles" "$(echo "$DIR_ANON" | jq -r '(.entries | length) >= 6')" true
 echo "$DIR_ANON" | grep -q '@'; eq "no '@' in anonymous /api/directory" "$?" 1
-echo "$DIR_ANON" | grep -qE '777|603|604'; eq "no phone digits in anonymous /api/directory" "$?" 1
+# Anchored on the country code: random hex ids can contain 603 or 777.
+echo "$DIR_ANON" | grep -qE '420 ?(777|603|604)'; eq "no phone digits in anonymous /api/directory" "$?" 1
 eq "anonymous entries have no contact field" "$(echo "$DIR_ANON" | jq -r '[.entries[] | select(.contact != null)] | length')" 0
 echo "$DIR_ANON" | grep -qiE 'blocks|booked|dateFrom|unavailab|SOUKROMA'; eq "blocks and busy days never appear in the directory" "$?" 1
 eq "profile without a name is absent" "$(echo "$DIR_ANON" | jq -r '[.entries[] | select((.name | length) < 3)] | length')" 0
@@ -925,7 +926,7 @@ eq "6th request -> 429" "$CODE" 429
 
 echo "== TEST_LOGIN_ECHO=1 returns testCode (Resend unset)"
 kill $SERVER 2>/dev/null; pkill -P $SERVER 2>/dev/null; sleep 2
-npx wrangler pages dev "$STUB" --port $PORT --d1 DB=4aab6ba2-9391-49b4-8f52-d57792274bb9 --binding ADMIN_EMAILS=admin@e2e.test --binding TEST_LOGIN_ECHO=1 --binding RRKP_BASE_URL=http://127.0.0.1:9 > "$LOG.echo" 2>&1 &
+npx wrangler pages dev "$STUB" --port $PORT --d1 DB=4aab6ba2-9391-49b4-8f52-d57792274bb9 --binding ADMIN_EMAILS=admin@e2e.test --binding TEST_LOGIN_ECHO=1 --binding RRKP_BASE_URL=http://127.0.0.1:9 --binding JOB_CREATE_LIMIT_PER_HOUR=1000 > "$LOG.echo" 2>&1 &
 SERVER=$!
 for _ in $(seq 1 60); do curl -s -o /dev/null "$BASE/api/jobs" && break; sleep 1; done
 api - POST /api/auth/request-code '{"email":"echo@e2e.test"}'
@@ -1117,6 +1118,80 @@ eq "500 code points (emoji) reason -> 200" "$CODE" 200
 api poster GET /api/notifications
 eq "first notification's reason is unchanged" "$(echo "$BODY" | jq -r --arg e "$WE" '[.items[] | select(.type=="withdrawn" and .engagementId==$e and .reason=="Nestihnu termín")] | length')" 1
 eq "second withdrawn notification has its own reason" "$(echo "$BODY" | jq -r --arg e "$WE" '[.items[] | select(.type=="withdrawn" and .engagementId==$e)] | length')" 2
+
+echo "== D67: post a listing without registration (Turnstile, silent hidden account, job-create limit)"
+kill $SERVER 2>/dev/null; pkill -P $SERVER 2>/dev/null; sleep 2
+# Turnstile siteverify stub: success only for the token e2e-pass with the right secret.
+python3 -c '
+import http.server, json, urllib.parse
+class H(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        f = urllib.parse.parse_qs(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode())
+        ok = f.get("secret") == ["e2e-secret"] and f.get("response") == ["e2e-pass"]
+        self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers()
+        self.wfile.write(json.dumps({"success": ok}).encode())
+    def log_message(self, *a): pass
+http.server.HTTPServer(("127.0.0.1", 8799), H).serve_forever()
+' > /dev/null 2>&1 &
+TSTUB=$!
+npx wrangler pages dev "$STUB" --port $PORT --d1 DB=4aab6ba2-9391-49b4-8f52-d57792274bb9 --binding ADMIN_EMAILS=admin@e2e.test --binding TEST_LOGIN_ECHO=1 --binding RRKP_BASE_URL=http://127.0.0.1:9 --binding TURNSTILE_SECRET_KEY=e2e-secret --binding TURNSTILE_VERIFY_URL=http://127.0.0.1:8799/siteverify > "$LOG.d67" 2>&1 &
+SERVER=$!
+for _ in $(seq 1 60); do curl -s -o /dev/null "$BASE/api/jobs" && break; sleep 1; done
+d1 --command "DELETE FROM rate_limit_events" >/dev/null
+ajob() { # type -> JSON body of a valid listing
+  case "$1" in
+    craftsman_available) echo "{\"title\":\"Anonym nabidka\",\"jobType\":\"craftsman_available\",\"crafts\":[\"kámen\"],\"region\":\"Praha\",\"city\":\"Praha\",\"dateFrom\":\"$R_FROM\",\"dateTo\":\"$R_TO\"}";;
+    *) echo "{\"title\":\"Anonym $1\",\"jobType\":\"$1\",\"monumentStatus\":\"cultural_monument\",\"crafts\":[\"kámen\"],\"region\":\"Praha\",\"city\":\"Praha\",\"dateFrom\":\"$R_FROM\",\"dateTo\":\"$R_TO\"}";;
+  esac
+}
+api - POST /api/jobs "$(ajob subcontract_needed | jq -c '. + {validateOnly: true}')"
+eq "anonymous validateOnly of a valid draft -> 200 ok" "$CODE/$(echo "$BODY" | jq -r '.ok')" "200/true"
+api - POST /api/jobs '{"validateOnly":true,"title":"","jobType":"subcontract_needed","crafts":[]}'
+eq "anonymous validateOnly of a bad draft -> 400 with fieldErrors" "$CODE/$(echo "$BODY" | jq -r '.fieldErrors.title != null')" "400/true"
+api - POST /api/jobs "$(ajob subcontract_needed)"
+eq "anonymous POST /api/jobs without validateOnly -> 401" "$CODE" 401
+api - POST /api/auth/request-code '{"email":"anon@e2e.test","purpose":"listing"}'
+eq "listing code without a Turnstile token -> 403" "$CODE/$(echo "$BODY" | jq -r '.fieldErrors.turnstile != null')" "403/true"
+api - POST /api/auth/request-code '{"email":"anon@e2e.test","purpose":"listing","turnstileToken":"e2e-fail"}'
+eq "listing code with a failing Turnstile token -> 403" "$CODE" 403
+eq "rejected Turnstile used no code-email budget" "$(d1 --json --command "SELECT COUNT(*) AS n FROM rate_limit_events WHERE bucket='code-email'" | jq -r '.[0].results[0].n')" 0
+api - POST /api/auth/request-code '{"email":"anon@e2e.test","purpose":"listing","turnstileToken":"e2e-pass"}'
+eq "listing code with a passing Turnstile token -> 200" "$CODE" 200
+ACODE=$(echo "$BODY" | jq -r '.testCode // "none"')
+api - POST /api/auth/request-code '{"email":"plain@e2e.test"}'
+eq "plain login code (no purpose) needs no Turnstile token" "$CODE" 200
+api anon POST /api/auth/verify-code "{\"email\":\"anon@e2e.test\",\"code\":\"$ACODE\",\"consent\":true,\"source\":\"listing\",\"name\":\"Al\"}"
+eq "listing sign-in with a 2-char name -> 400 fieldErrors.name" "$CODE/$(echo "$BODY" | jq -r '.fieldErrors.name != null')" "400/true"
+api anon POST /api/auth/verify-code "{\"email\":\"anon@e2e.test\",\"code\":\"$ACODE\",\"consent\":true,\"source\":\"listing\",\"name\":\"Kamenictví Anonym s.r.o.\"}"
+eq "listing sign-in with the same code still works -> 200" "$CODE" 200
+eq "silent account has the form name" "$(echo "$BODY" | jq -r '.user.name')" "Kamenictví Anonym s.r.o."
+eq "silent account starts hidden from the Adresář" "$(echo "$BODY" | jq -r '.user.directoryVisible')" "false"
+for t in subcontract_needed guarantor_needed craftsman_available; do
+  api anon POST /api/jobs "$(ajob $t)"
+  eq "anonymous visitor posts $t after the code -> 201" "$CODE" 201
+done
+api - GET /api/jobs
+eq "the three listings are on the public board" "$(echo "$BODY" | jq -r '[.jobs[] | select(.title | startswith("Anonym"))] | length')" 3
+api - GET /api/directory
+eq "silent account is not in the Adresář (anonymous)" "$(echo "$BODY" | jq -r '[.entries[] | select(.name == "Kamenictví Anonym s.r.o.")] | length')" 0
+api w2 GET /api/directory
+eq "silent account is not in the Adresář (logged in)" "$(echo "$BODY" | jq -r '[.entries[] | select(.name == "Kamenictví Anonym s.r.o.")] | length')" 0
+
+api poster2 GET /api/auth/me
+P2NAME=$(echo "$BODY" | jq -r '.user.name'); P2DIR=$(echo "$BODY" | jq -r '.user.directoryVisible')
+api - POST /api/auth/request-code '{"email":"poster2@e2e.test","purpose":"listing","turnstileToken":"e2e-pass"}'
+P2CODE=$(echo "$BODY" | jq -r '.testCode // "none"')
+api p2b POST /api/auth/verify-code "{\"email\":\"poster2@e2e.test\",\"code\":\"$P2CODE\",\"consent\":true,\"source\":\"listing\",\"name\":\"Jiny Nazev\"}"
+eq "existing account via the listing form keeps its name and Adresář setting" "$CODE/$(echo "$BODY" | jq -r '[.user.name, .user.directoryVisible] | join("|")')" "200/$P2NAME|$P2DIR"
+
+for i in 4 5 6 7 8 9 10; do api anon POST /api/jobs "$(ajob craftsman_available)"; done
+eq "10th listing from one IP within an hour -> 201" "$CODE" 201
+api anon POST /api/jobs "$(ajob craftsman_available)"
+eq "11th listing from one IP within an hour -> 429" "$CODE" 429
+eq "the rejected listing left no job-create row (10 kept)" "$(d1 --json --command "SELECT COUNT(*) AS n FROM rate_limit_events WHERE bucket='job-create'" | jq -r '.[0].results[0].n')" 10
+api - POST /api/jobs "$(ajob subcontract_needed | jq -c '. + {validateOnly: true}')"
+eq "validateOnly is not rate limited" "$CODE" 200
+kill $TSTUB 2>/dev/null
 
 echo
 if [ "$FAILS" -eq 0 ]; then echo "ALL CHECKS PASSED"; else echo "$FAILS CHECK(S) FAILED (server log: $LOG)"; cp "$LOG" "${TMPDIR:-/tmp}/e2e-pages-dev.log" 2>/dev/null; fi

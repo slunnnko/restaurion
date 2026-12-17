@@ -140,6 +140,29 @@ export function displayName(first: string, last: string, company: string): strin
   return company || `${first} ${last}`.trim();
 }
 
+/** Czech legal-form suffixes (s.r.o., a.s., spol., v.o.s., z.s., z.ú., o.p.s., k.s.): such a name is a company. */
+const LEGAL_FORM = /(^|\s|,)(s\.\s?r\.\s?o\.|a\.\s?s\.|spol\.|v\.\s?o\.\s?s\.|z\.\s?s\.|z\.\s?ú\.|o\.\s?p\.\s?s\.|k\.\s?s\.)/i;
+
+/**
+ * D67: the single "Jméno nebo firma" field of an anonymous listing. Two or three words without a
+ * legal form are a person (first word = first name, the rest = last name, titles stripped, D52);
+ * anything else is a company, stored as typed. Null when the display name is shorter than
+ * 3 characters (the posting minimum, profileNameMissing) or a part is too long.
+ */
+export function listingNameColumns(raw: unknown): { first: string; last: string; company: string; name: string } | null {
+  const t = str(raw).replace(/\s+/g, ' ');
+  if (!t) return null;
+  const words = stripTitles(t).split(' ').filter(Boolean);
+  const person = !LEGAL_FORM.test(t) && words.length >= 2 && words.length <= 3;
+  const first = person ? words[0] : '';
+  const last = person ? words.slice(1).join(' ') : '';
+  const company = person ? '' : t;
+  if (first.length > 40 || last.length > 40 || company.length > 80) return null;
+  const name = displayName(first, last, company);
+  // Titles do not count towards the minimum, so "Ing. Al" is too short.
+  return stripTitles(name).length >= 3 ? { first, last, company, name } : null;
+}
+
 /** Splits a legacy single `name` at the first space (same rule as migration 0012). */
 export function splitName(name: string): { first: string; last: string } {
   const t = name.trim();

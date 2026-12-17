@@ -6,6 +6,7 @@ import {
   jsonResponse,
   mapJobRow,
   noDb,
+  rateLimit,
   readJson,
   requireUser,
   todayUtc,
@@ -114,19 +115,32 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
   }
 }
 
-/** POST /api/jobs → vytvoří zakázku a pošle notifikaci každému odpovídajícímu řemeslníkovi. */
+/** D67: new listings per IP and hour (anti-spam for posting without visible registration). */
+export const JOB_CREATE_PER_HOUR = 10;
+
+/** POST /api/jobs → vytvoří zakázku a pošle notifikaci každému odpovídajícímu řemeslníkovi.
+ * {validateOnly: true} jen zkontroluje koncept (i bez relace, D67: před odesláním kódu), nic neuloží. */
 export async function onRequestPost(context: PagesContext): Promise<Response> {
   const { request, env } = context;
   if (!env.DB) return noDb();
   const db = env.DB;
 
-  const auth = await requireUser(request, db);
-  if ('response' in auth) return auth.response;
-
   const body = await readJson<Record<string, unknown>>(request);
   if (!body) return badJson();
   const { errors, values } = validateNewJob(body);
+  if (body.validateOnly === true) {
+    return Object.keys(errors).length > 0 ? validationResponse(errors) : jsonResponse({ ok: true });
+  }
+
+  const auth = await requireUser(request, db);
+  if ('response' in auth) return auth.response;
   if (Object.keys(errors).length > 0) return validationResponse(errors);
+
+  const limit = Number(env.JOB_CREATE_LIMIT_PER_HOUR) > 0 ? Number(env.JOB_CREATE_LIMIT_PER_HOUR) : JOB_CREATE_PER_HOUR;
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  if (!(await rateLimit(db, 'job-create', ip, limit, 60))) {
+    return jsonResponse({ error: 'Z této sítě přibylo za poslední hodinu moc inzerátů. Zkus to prosím později.' }, 429);
+  }
 
   const directOfferId = typeof body.directOfferId === 'string' && body.directOfferId ? body.directOfferId : null;
   if (directOfferId && values.jobType === 'craftsman_available') {

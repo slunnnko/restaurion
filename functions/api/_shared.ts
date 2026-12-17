@@ -58,6 +58,12 @@ export interface Env {
   TEST_LOGIN_ECHO?: string;
   /** Test only: base URL of the licence registry (default https://rrkp.mkcr.cz, D49). */
   RRKP_BASE_URL?: string;
+  /** D67: Turnstile secret for the anonymous publish step. Secret, only the name is in git. Unset = check skipped. */
+  TURNSTILE_SECRET_KEY?: string;
+  /** Test only: Turnstile siteverify URL (default Cloudflare). */
+  TURNSTILE_VERIFY_URL?: string;
+  /** Test only: per-IP hourly cap of new listings (default JOB_CREATE_PER_HOUR). */
+  JOB_CREATE_LIMIT_PER_HOUR?: string;
 }
 
 export interface PagesContext<P extends Record<string, string | string[]> = Record<string, string | string[]>> {

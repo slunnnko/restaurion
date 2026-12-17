@@ -35,14 +35,14 @@ API stav `closed` odpovídá `jobs.status = 'archived'`. Nástěnka ukazuje jen 
 | Metoda a cesta | Kdo | Účel |
 | :--- | :--- | :--- |
 | `GET /api/auth/me` | kdokoli | vlastní profil nebo `null` |
-| `POST /api/auth/request-code` | kdokoli | pošle 6místný kód (platí 10 min); limity 5/h na e-mail, 20/h na IP |
-| `POST /api/auth/verify-code` | kdokoli | ověří kód (max. 5 pokusů, 30/h na IP), vyžaduje `consent: true`, nastaví cookie; volitelné `newPassword` = obnova hesla (smaže všechny relace) |
+| `POST /api/auth/request-code` | kdokoli | pošle 6místný kód (platí 10 min); limity 5/h na e-mail, 20/h na IP; `purpose: 'listing'` (D67) vyžaduje token Turnstile, jinak 403 |
+| `POST /api/auth/verify-code` | kdokoli | ověří kód (max. 5 pokusů, 30/h na IP), vyžaduje `consent: true`, nastaví cookie; volitelné `newPassword` = obnova hesla (smaže všechny relace); `source: 'listing'` + `name` (D67) založí nový účet se jménem a `directory_visible = 0` |
 | `POST /api/auth/login-password` | kdokoli | přihlášení e-mailem a heslem (30/h na IP, 10/h na e-mail), jedna chyba 401 pro všechny případy |
 | `POST /api/auth/password` | relace | nastaví/změní heslo (změna vyžaduje současné; první heslo jen do 30 min po přihlášení kódem, jinak 403; smaže ostatní relace) |
 | `POST /api/auth/logout` | relace | smaže relaci |
 | `GET /api/jobs` | kdokoli | veřejná nástěnka (zakázky i nabídky `craftsman_available`); s relací přidá `isMine`, `myEngagement`, `myBusyDays`, `posterContact` (kontakty zadavatele pro každého přihlášeného) |
 | `GET /api/directory?group=&craft=&region=&q=` | kdokoli | Adresář (max. 200, podle jména); `contact` jen s relací |
-| `POST /api/jobs` | relace, jméno v profilu | vloží zakázku a upozorní odpovídající řemeslníky; nabídka `craftsman_available` nikoho neupozorní; `directOfferId` (D40) vytvoří přímý inzerát (`visibility 'direct'`, `direct_to`) bez párovacích upozornění a s pozvánkou v jednom `db.batch` |
+| `POST /api/jobs` | relace, jméno v profilu (`validateOnly` kdokoli) | `validateOnly: true` (D67) jen zkontroluje koncept; limit 10/h na IP (`job-create`); vloží zakázku a upozorní odpovídající řemeslníky; nabídka `craftsman_available` nikoho neupozorní; `directOfferId` (D40) vytvoří přímý inzerát (`visibility 'direct'`, `direct_to`) bez párovacích upozornění a s pozvánkou v jednom `db.batch` |
 | `GET /api/jobs?mine=1` | relace | vlastní inzeráty (veřejné i přímé, aktivní i ukončené, všechny typy, max 100); 401 bez relace |
 | `PATCH /api/jobs/:id` | zadavatel | úprava (název, popis, odměna, termíny, obory, kraj, obec; typ je neměnný, ukončený inzerát 409, žádná nová párovací upozornění), `visibility: 'public'` (jen z `direct`, 409 při čekající či přijaté pozvánce; upozorní shody kromě pozvaného) zveřejní na nástěnce a pošle párovací upozornění, `status: 'closed'` uvolní termíny a pošle `job_closed` |
 | `POST /api/jobs/:id/respond` | relace, jméno v profilu | „Mám zájem“ (engagement `pending`, upozornění `interest`); u nabídky 409 `Použij Poptat spolupráci.` (D40) |
