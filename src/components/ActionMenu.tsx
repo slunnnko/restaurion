@@ -107,6 +107,9 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({ actions, triggerIcon: Tr
       {open && (
         <div
           ref={menuRef}
+          // Safari does not focus a clicked button: mousedown blurs the focused item (relatedTarget null), onBlur above
+          // closes the menu and the click never lands. Keeping focus where it is lets the click through.
+          onMouseDown={(e) => e.preventDefault()}
           onKeyDown={onMenuKeyDown}
           role="menu"
           aria-label={triggerLabel}
