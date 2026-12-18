@@ -39,10 +39,11 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
       // D68: the title is public; poster_name goes only to the invited person ('invited'), who sees the full listing.
       // The poster as actor and job_match busy days are hidden below when the recipient may not see a confidential listing in full.
       `SELECT n.id, n.type, n.created_at, n.read_at, n.job_id, n.engagement_id, j.title, j.date_from, j.date_to, n.reason, pa.name AS poster_name, cb.name AS actor_name,
-              n.actor_id, j.confidential AS j_confidential, j.author_id AS j_author_id, j.direct_to AS j_direct_to,
+              n.actor_id, jc.confidential AS j_confidential, jc.author_id AS j_author_id, jc.direct_to AS j_direct_to,
               e.status AS e_status, e.initiated_by AS e_initiated_by
        FROM notifications n
        LEFT JOIN engagements e ON e.id = n.engagement_id
+       LEFT JOIN jobs jc ON jc.id = n.job_id -- D68: confidentiality without the visibility filter, so a deleted or hidden job still redacts (fail closed)
        LEFT JOIN jobs j ON j.id = n.job_id
          AND (j.visibility = 'public' OR n.type IN ('job_closed', 'job_removed')
               OR (j.visibility = 'direct' AND (j.author_id = n.profile_id OR j.direct_to = n.profile_id)))
