@@ -729,16 +729,16 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
 
         <div>
           <span className={labelCls}>Fotky (nepovinné, nejvýše {MAX_JOB_PHOTOS})</span>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {keptPhotos.map((p) => (
-              <div key={p.id} className="relative">
+              <div key={p.id} className="relative min-w-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.url} alt="Fotka inzerátu" className="w-24 h-16 object-cover rounded-xl border-2 border-[#111111] dark:border-stone-500" />
+                <img src={p.url} alt="Fotka inzerátu" className="w-full aspect-[3/2] object-cover rounded-xl border-2 border-[#111111] dark:border-stone-500" />
                 <button
                   type="button"
                   onClick={() => removeExistingPhoto(p.id)}
                   aria-label="Odebrat fotku"
-                  className={`absolute -top-2 -right-2 ${removeIconBtnSm}`}
+                  className={`absolute top-1.5 right-1.5 ${removeIconBtnSm}`}
                 >
                   <Trash2 className={btnIconCls} />
                 </button>
@@ -750,20 +750,20 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
                     maxLength={MAX_PHOTO_CAPTION}
                     placeholder="Popisek (nepovinné)"
                     aria-label="Popisek fotky"
-                    className="mt-1.5 w-24 sm:w-40 h-8 px-2 rounded-lg border-2 border-[#111111] dark:border-stone-500 bg-white dark:bg-[#252834] text-xs font-semibold text-[#111111] dark:text-white"
+                    className="mt-1.5 w-full h-8 px-2 rounded-lg border-2 border-[#111111] dark:border-stone-500 bg-white dark:bg-[#252834] text-xs font-semibold text-[#111111] dark:text-white"
                   />
                 )}
               </div>
             ))}
             {newPhotos.map((p) => (
-              <div key={p.key} className="relative">
+              <div key={p.key} className="relative min-w-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.preview} alt="Náhled fotky" className="w-24 h-16 object-cover rounded-xl border-2 border-[#111111] dark:border-stone-500" />
+                <img src={p.preview} alt="Náhled fotky" className="w-full aspect-[3/2] object-cover rounded-xl border-2 border-[#111111] dark:border-stone-500" />
                 <button
                   type="button"
                   onClick={() => removeNewPhoto(p.key)}
                   aria-label="Odebrat fotku"
-                  className={`absolute -top-2 -right-2 ${removeIconBtnSm}`}
+                  className={`absolute top-1.5 right-1.5 ${removeIconBtnSm}`}
                 >
                   <Trash2 className={btnIconCls} />
                 </button>
@@ -774,17 +774,17 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
                   maxLength={MAX_PHOTO_CAPTION}
                   placeholder="Popisek (nepovinné)"
                   aria-label="Popisek fotky"
-                  className="mt-1.5 w-24 sm:w-40 h-8 px-2 rounded-lg border-2 border-[#111111] dark:border-stone-500 bg-white dark:bg-[#252834] text-xs font-semibold text-[#111111] dark:text-white"
+                  className="mt-1.5 w-full h-8 px-2 rounded-lg border-2 border-[#111111] dark:border-stone-500 bg-white dark:bg-[#252834] text-xs font-semibold text-[#111111] dark:text-white"
                 />
               </div>
             ))}
-            {photoSlots > 0 && (
-              <label className={`${secondaryBtn} cursor-pointer`}>
-                {keptPhotos.length + newPhotos.length > 0 ? 'Přidat další' : 'Vybrat fotky'}
-                <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={pickPhotos} className="sr-only" />
-              </label>
-            )}
           </div>
+          {photoSlots > 0 && (
+            <label className={`${secondaryBtn} cursor-pointer ${keptPhotos.length + newPhotos.length > 0 ? 'mt-3' : ''}`}>
+              {keptPhotos.length + newPhotos.length > 0 ? 'Přidat další' : 'Vybrat fotky'}
+              <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={pickPhotos} className="sr-only" />
+            </label>
+          )}
           <p className="mt-1 text-[11px] font-semibold text-stone-600 dark:text-stone-400">
             JPEG, PNG nebo WebP. Fotky se před nahráním zmenší. První fotka je na kartě.
           </p>

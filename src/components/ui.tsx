@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useContext, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, ChevronDown, Phone, Mail, Globe, AtSign, MessageCircle, Lock, Handshake, ArrowLeft, Briefcase, ShieldCheck, ShieldAlert, BadgeCheck, BadgeAlert } from 'lucide-react';
 import { ContactInfo, LicenceBadgeStyle } from '@/types/api';
 import { initials } from '@/lib/format';
@@ -208,13 +209,15 @@ export const Pill: React.FC<{ checked: boolean; onChange: () => void; children: 
   </button>
 );
 
-/** Společný rám modálu. */
+/** Společný rám modálu. Vykreslí se do <body> (portál): modál otevřený zevnitř `<main class="relative z-10">`
+ * by jinak zůstal pod hlavičkou a spodní lištou. */
 export const ModalShell: React.FC<{
   onClose: () => void;
   children: React.ReactNode;
   maxWidth?: string;
   labelledBy?: string;
-}> = ({ onClose, children, maxWidth = 'max-w-lg', labelledBy }) => (
+}> = ({ onClose, children, maxWidth = 'max-w-lg', labelledBy }) => {
+  const node = (
   <div
     className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-[#111111]/60 backdrop-blur-xs overflow-y-auto"
     onMouseDown={(e) => {
@@ -238,7 +241,9 @@ export const ModalShell: React.FC<{
       {children}
     </div>
   </div>
-);
+  );
+  return typeof document === 'undefined' ? node : createPortal(node, document.body);
+};
 
 /** Pouze http(s) odkaz; jinak null (ochrana proti javascript: apod.). */
 export function safeHttpUrl(url: string): string | null {
