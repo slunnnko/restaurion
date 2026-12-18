@@ -8,7 +8,7 @@ import { jobPhotoList, LEGACY_PHOTO_ID } from '@/lib/photos';
 import { MAX_PHOTO_CAPTION } from '@/lib/limits';
 import { ApiError } from '@/lib/api';
 import { deleteJobPhoto, setJobPhotoCaption } from '@/lib/image';
-import { ContactsOrLogin, IconTip, PosterByline, editIconBtn, removeIconBtn, badgeIconCls, btnIconCls, typeTileCls, typeTileIconCls } from './ui';
+import { ConfidentialNotice, ContactsOrLogin, IconTip, PosterByline, editIconBtn, removeIconBtn, badgeIconCls, btnIconCls, typeTileCls, typeTileIconCls, overlineCls } from './ui';
 import { InterestedList } from './InterestedList';
 import { MapPin, Calendar, Coins, Church, Check, ArrowRight, ChevronLeft, ChevronRight, X, Trash2, Pencil } from 'lucide-react';
 
@@ -31,6 +31,8 @@ interface JobDetailModalProps {
   onChanged?: () => void;
   /** Kliknutí na odznak MK otevře detail ověření licence. */
   onLicenceClick?: () => void;
+  /** D68: přihlášený divák (u zkrácené poptávky místo výzvy k přihlášení řekne, že kontakt přijde po přijetí). */
+  isLoggedIn?: boolean;
 }
 
 const navBtn =
@@ -42,7 +44,8 @@ function formatCreated(iso: string): string {
 }
 
 /** D44: celý inzerát: plný popis, galerie fotek, odměna, zadavatel. Akce vlastníka a čipy zůstávají na kartě. */
-export const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: jobProp, typeInfo, startIndex = 0, onClose, onLogin, primaryAction, onChanged, onLicenceClick }) => {
+export const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: jobProp, typeInfo, startIndex = 0, onClose, onLogin, primaryAction, onChanged, onLicenceClick, isLoggedIn = false }) => {
+  const redacted = jobProp.redacted === true;
   // D47: after a photo change the server returns the fresh job; it overrides the prop until the parent reloads.
   const [fresh, setFresh] = useState<{ base: PublicJob; job: PublicJob } | null>(null);
   const job = fresh && fresh.base === jobProp ? fresh.job : jobProp;
@@ -57,8 +60,8 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: jobProp, ty
   const isOffer = job.jobType === 'craftsman_available';
   const reward = rewardDisplay(job);
   const scopeItems = rewardScopeItems(reward.scope);
-  const place = placeLabel(job.monumentName, job.city);
-  const showRegion = Boolean(job.region) && !containsWord(job.region, job.city) && !containsWord(job.city, job.region) && !containsWord(place, job.region);
+  const place = redacted ? job.region : placeLabel(job.monumentName, job.city);
+  const showRegion = !redacted && Boolean(job.region) && !containsWord(job.region, job.city) && !containsWord(job.city, job.region) && !containsWord(place, job.region);
   const BadgeIcon = typeInfo.icon;
   const isCulturalMonument = job.monumentStatus === 'cultural_monument' || job.monumentStatus === 'national_monument';
   const created = formatCreated(job.createdAt);
@@ -300,6 +303,16 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: jobProp, ty
           <p className="text-sm text-stone-800 dark:text-stone-300 mb-4 leading-relaxed font-medium whitespace-pre-line break-words">{job.description}</p>
         )}
 
+        {job.privateDetails?.trim() && (
+          <div className="rounded-xl border-2 border-[#111111] dark:border-stone-500 bg-stone-100 dark:bg-[#252834] p-4 mb-4">
+            <div className={`${overlineCls} mb-1`}>Podrobnosti pro přijatého</div>
+            <p className="text-sm text-stone-800 dark:text-stone-200 leading-relaxed font-medium whitespace-pre-line break-words">{job.privateDetails}</p>
+            {job.isMine && <p className="mt-2 text-xs font-bold text-stone-600 dark:text-stone-400">Vidíš jen ty a řemeslníci, které přijmeš.</p>}
+          </div>
+        )}
+
+        {redacted && <ConfidentialNotice hasPrivateDetails={job.hasPrivateDetails} className="mb-4" />}
+
         <div className="flex items-center gap-1.5 text-xs text-stone-800 dark:text-stone-300 mb-3">
           <Calendar className={badgeIconCls} />
           <span className="font-semibold">
@@ -341,7 +354,11 @@ export const JobDetailModal: React.FC<JobDetailModalProps> = ({ job: jobProp, ty
           </div>
         ) : (
           <div className="mt-2">
-            <ContactsOrLogin contact={job.posterContact} onLogin={onLogin} />
+            {redacted && isLoggedIn ? (
+              <p className="text-xs font-bold text-stone-600 dark:text-stone-400">Kontakt uvidíš, až tě zadavatel přijme.</p>
+            ) : (
+              <ContactsOrLogin contact={job.posterContact} onLogin={onLogin} />
+            )}
           </div>
         )}
 

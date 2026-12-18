@@ -59,7 +59,7 @@ API stav `closed` odpovídá `jobs.status = 'archived'`. Nástěnka ukazuje jen 
 | `POST /api/availability`, `PUT`, `DELETE /api/availability/:id` | relace | bloky nedostupnosti (upravit a mazat smí jen vlastník; cizí id u PUT 404) |
 | `GET /api/notifications`, `POST /api/notifications/read` | relace | upozornění a označení za přečtená |
 
-Kontakty (e-mail, telefon, web, Instagram, WhatsApp, Facebook) se vrací jen přihlášeným, vždy přes jednu funkci `mapContact` v `functions/api/_shared.ts`; odpověď bez relace je nikdy neobsahuje. Bloky nedostupnosti a obsazené dny nikdy neopouštějí vlastníka a v Adresáři nejsou.
+Kontakty (e-mail, telefon, web, Instagram, WhatsApp, Facebook) se vrací jen přihlášeným, vždy přes jednu funkci `mapContact` v `functions/api/_shared.ts`; odpověď bez relace je nikdy neobsahuje. Důvěrná poptávka (D68, migrace `0019`): `mapJobRow` zkrátí inzerát přes `redactJob` (`src/lib/confidential.ts`) pro každého kromě autora, pozvaného a přijatého nebo pozvaného řemeslníka; `private_details` dostávají jen tytéž osoby. Bloky nedostupnosti a obsazené dny nikdy neopouštějí vlastníka a v Adresáři nejsou.
 
 ## 4. Párování a obsazené dny
 

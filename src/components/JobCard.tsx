@@ -13,6 +13,7 @@ import {
   NoDealButton,
   IconTip,
   PosterByline,
+  ConfidentialNotice,
   cardActionBtn,
   cardInfoBox,
   primaryBtn,
@@ -52,6 +53,7 @@ import {
   Check,
   Handshake,
   Phone,
+  Lock,
 } from 'lucide-react';
 import { HammerLogo } from './HammerLogo';
 
@@ -77,6 +79,8 @@ interface JobCardProps {
   autoOpenDetail?: boolean;
   /** D58/D62: runtime feature switch pro pruh obsazených dnů. */
   showBusyDays?: boolean;
+  /** D68: náhled „Takhle to uvidí ostatní“ ve formuláři: jen na čtení, bez akcí, tlačítek a detailu. */
+  preview?: boolean;
 }
 
 
@@ -117,7 +121,9 @@ export const JobCard: React.FC<JobCardProps> = ({
   onDeleteJob,
   autoOpenDetail = false,
   showBusyDays = FEATURES.busyDaysWarning,
+  preview = false,
 }) => {
+  const redacted = job.redacted === true;
   const [busy, setBusy] = useState(false);
   const [detail, setDetail] = useState<{ index: number } | null>(autoOpenDetail ? { index: 0 } : null);
   // D44: the deep link can turn the prop on after the card is already mounted.
@@ -189,6 +195,7 @@ export const JobCard: React.FC<JobCardProps> = ({
 
   // D44: primary action derived once; the card button and the detail modal both use it (null = none).
   const primaryLabel =
+    preview ||
     job.isMine || engStatus === 'declined' || isInvitedToMe
       ? null
       : isOffer
@@ -220,14 +227,15 @@ export const JobCard: React.FC<JobCardProps> = ({
   const canDelete = isAdmin && Boolean(onDeleteJob);
   // D37, D63: akce vlastníka / správce jsou jedna tužka (ActionMenu) vpravo nahoře, vidět jen při najetí; jedna akce se spustí rovnou.
   const actions: MenuAction[] = [];
-  if (job.isMine && job.status === 'active') {
+  if (!preview && job.isMine && job.status === 'active') {
     actions.push({ key: 'edit', label: 'Upravit', icon: Pencil, onSelect: () => onEdit(job), disabled: busy });
     actions.push({ key: 'close', label: 'Ukončit', icon: Trash2, danger: true, onSelect: handleClose, disabled: busy });
   }
-  if (canDelete) {
+  if (!preview && canDelete) {
     actions.push({ key: 'delete', label: 'Smazat', icon: Trash2, danger: true, onSelect: handleDelete, disabled: busy });
   }
-  const hasLicenceBadge = job.poster.licenceVerified === true || job.poster.licenceUnverified === true;
+  // D68: skrytý zadavatel nemá profil (poster.id je ''), značka licence proto nic neotevírá.
+  const hasLicenceBadge = !redacted && (job.poster.licenceVerified === true || job.poster.licenceUnverified === true);
   const openLicenceDetail = () => setLicenceOpen(true);
 
   // D43: ukončený zájem jako kompaktní šedý štítek s možností „Vrátit“ (bez samostatné sekce „Tvůj zájem“).
@@ -320,17 +328,19 @@ export const JobCard: React.FC<JobCardProps> = ({
     </div>
   ) : null;
 
-  const bottomRightSlot =
-    ownerInterestedButton ??
-    primaryButton ??
-    interestControl ??
-    (!job.isMine && !isOffer && engStatus === 'declined' ? endedInline : null);
+  const bottomRightSlot = preview
+    ? null
+    : ownerInterestedButton ??
+      primaryButton ??
+      interestControl ??
+      (!job.isMine && !isOffer && engStatus === 'declined' ? endedInline : null);
 
   const labelFor = (id: string) => CRAFT_CATEGORIES.find((c) => c.id === id)?.label ?? id;
 
   return (
     <article
-      id={`job-${job.id}`}
+      id={preview ? undefined : `job-${job.id}`}
+      inert={preview}
       className={`relative rounded-2xl transition-all duration-150 flex flex-col justify-between group bg-white dark:bg-[#1C1E26] border-2 border-[#111111] dark:border-stone-500 shadow-[5px_5px_0px_#111111] dark:shadow-[5px_5px_0px_#000000] ${
         highlighted
           ? 'ring-4 ring-[#FF5733] ring-offset-2 ring-offset-[#FAF6EB] dark:ring-offset-[#121318]'
@@ -407,8 +417,20 @@ export const JobCard: React.FC<JobCardProps> = ({
             ) : (
               <MapPin className={`${badgeIconCls} text-[#111111] dark:text-stone-400 shrink-0`} />
             )}
-            <span className="font-extrabold text-[#111111] dark:text-white break-words min-w-0">{placeLabel(job.monumentName, job.city)}</span>
+            <span className="font-extrabold text-[#111111] dark:text-white break-words min-w-0">
+              {redacted ? job.region : placeLabel(job.monumentName, job.city)}
+            </span>
+            {job.confidential && !redacted && (
+              <IconTip text="Ostatní vidí zkrácenou verzi" className="ml-auto shrink-0">
+                <span className={`${badgeCls} border-[#111111] dark:border-stone-400 bg-stone-100 dark:bg-[#252834] text-[#111111] dark:text-stone-100`}>
+                  <Lock className={badgeIconCls} />
+                  Důvěrná
+                </span>
+              </IconTip>
+            )}
           </div>
+
+          {redacted && <ConfidentialNotice hasPrivateDetails={job.hasPrivateDetails} />}
 
           {job.description?.trim() && (
             <div className="mb-4">
@@ -602,6 +624,7 @@ export const JobCard: React.FC<JobCardProps> = ({
           job={job}
           typeInfo={info}
           startIndex={detail.index}
+          isLoggedIn={loggedIn}
           onChanged={onChanged}
           onLicenceClick={
             hasLicenceBadge

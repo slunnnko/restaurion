@@ -11,7 +11,7 @@ Restaurion propojuje licencované restaurátory (držitele povolení MK ČR) a u
 3. Zadavatel vloží veřejnou zakázku s rozsahem dat a obory (typy: *Hledám subdodavatele*, *Hledám zaštítění licencí MK ČR*). Kdokoli se také může nabídnout inzerátem *Nabízím se* (rozsah dat = „Volno od / do“).
 4. Každý odpovídající řemeslník dostane upozornění v aplikaci (a e-mailem v denním souhrnu). Zakázka je na veřejné nástěnce. Nabídka *Nabízím se* žádná upozornění nespouští.
 5. Kdokoli přihlášený klikne na **Mám zájem** (u nabídky **Poptat spolupráci**), zadavatel nebo nabízející dostane upozornění.
-6. **Kontakty** (e-mail, telefon, web, Instagram, WhatsApp, Facebook) vidí každý přihlášený uživatel u inzerátů, zájemců i v Adresáři. Anonymní návštěvník je nikdy nevidí.
+6. **Kontakty** (e-mail, telefon, web, Instagram, WhatsApp, Facebook) vidí každý přihlášený uživatel u inzerátů, zájemců i v Adresáři. Anonymní návštěvník je nikdy nevidí. Výjimka: u důvěrné poptávky (D68) vidí zadavatele, jeho kontakty, obec, objekt, přesný termín, fotky a „Podrobnosti pro přijatého“ jen ten, koho zadavatel přijme nebo pozve.
 7. U zakázky zadavatel zájemce **přijme** nebo odmítne. Přijetí je signál: termín je pro řemeslníka obsazený a dostane upozornění. Řemeslník může **odstoupit**, termín se uvolní. U nabídky se nepřijímá a nic se neobsazuje.
 8. Ukončení zakázky uvolní termíny a upozorní řemeslníky se zájmem nebo přijetím (`job_closed`).
 

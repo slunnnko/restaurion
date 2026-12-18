@@ -63,7 +63,9 @@ export const RespondModal: React.FC<RespondModalProps> = ({ job, onClose, onSubm
             </div>
             <h3 className="font-serif text-xl font-bold text-[#111111] dark:text-white mb-1">Zájem odeslán</h3>
             <p className="text-xs font-medium text-stone-700 dark:text-stone-300">
-              {isOffer ? 'Nabízející' : 'Zadavatel'} ({job.poster.name}) dostal upozornění. Můžeš se mu rovnou ozvat:
+              {job.redacted
+                ? 'Zadavatel dostal upozornění. Kontakt a podrobnosti uvidíš, až tě přijme.'
+                : `${isOffer ? 'Nabízející' : 'Zadavatel'} (${job.poster.name}) dostal upozornění. Můžeš se mu rovnou ozvat:`}
             </p>
           </div>
           {job.posterContact && (
@@ -88,7 +90,8 @@ export const RespondModal: React.FC<RespondModalProps> = ({ job, onClose, onSubm
               {job.title}
             </h2>
             <div className="text-xs text-stone-700 dark:text-stone-300 mt-2 font-medium">
-              {isOffer ? 'Nabízí' : 'Zadavatel'}: <strong className="text-[#111111] dark:text-white font-extrabold">{job.poster.name}</strong> ({job.city})
+              {isOffer ? 'Nabízí' : 'Zadavatel'}: <strong className="text-[#111111] dark:text-white font-extrabold">{job.poster.name}</strong>
+              {(job.redacted ? job.region : job.city) ? ` (${job.redacted ? job.region : job.city})` : ''}
             </div>
           </div>
 

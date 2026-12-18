@@ -185,8 +185,8 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       .prepare(
         `INSERT INTO jobs (id, author_id, title, description, job_type, monument_status, monument_name,
            required_crafts_json, region, city, start_date, budget_note, status, date_from, date_to,
-           visibility, direct_to, expires_at, reward_type, reward_amount, reward_currency, reward_scope, reward_piecework)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+           visibility, direct_to, expires_at, reward_type, reward_amount, reward_currency, reward_scope, reward_piecework, confidential, private_details)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
         jobId,
@@ -210,7 +210,9 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         values.reward.amount,
         values.reward.currency,
         values.reward.scope,
-        rewardCols.piecework
+        rewardCols.piecework,
+        values.confidential ? 1 : 0,
+        values.privateDetails
       );
 
     let notified = 0;

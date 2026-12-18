@@ -144,7 +144,7 @@ const Row: React.FC<{
             </span>
             <span className="inline-flex items-center gap-1.5">
               <MapPin className={badgeIconCls} />
-              {job.city}
+              {job.redacted ? job.region : job.city}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Users className={badgeIconCls} />

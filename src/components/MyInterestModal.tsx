@@ -60,7 +60,8 @@ export const MyInterestModal: React.FC<MyInterestModalProps> = ({
         </h2>
         <p className="text-xs font-medium text-stone-700 dark:text-stone-300 mt-1">
           {isOffer ? 'Nabízí' : 'Zadavatel'}:{' '}
-          <strong className="font-extrabold text-[#111111] dark:text-white">{job.poster.name}</strong> ({job.city})
+          <strong className="font-extrabold text-[#111111] dark:text-white">{job.poster.name}</strong>
+          {(job.redacted ? job.region : job.city) ? ` (${job.redacted ? job.region : job.city})` : ''}
         </p>
       </div>
 

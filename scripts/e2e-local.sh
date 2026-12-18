@@ -19,7 +19,7 @@ d1() { npx wrangler d1 execute restaurion-db --local "$@" 2>&1; }
 
 echo "== reset local D1 and apply migrations"
 rm -rf .wrangler/state
-for f in migrations/000[1-9]_*.sql migrations/0010_*.sql migrations/0011_*.sql migrations/0012_*.sql migrations/0013_*.sql migrations/0014_*.sql migrations/0015_*.sql migrations/0016_*.sql migrations/0017_*.sql migrations/0018_*.sql; do
+for f in migrations/000[1-9]_*.sql migrations/0010_*.sql migrations/0011_*.sql migrations/0012_*.sql migrations/0013_*.sql migrations/0014_*.sql migrations/0015_*.sql migrations/0016_*.sql migrations/0017_*.sql migrations/0018_*.sql migrations/0019_*.sql; do
   out=$(d1 --file="$f") || true
   echo "$out" | grep -q "ERROR" && { echo "migration $f FAILED"; echo "$out" | head -5; exit 2; }
 done
@@ -1118,6 +1118,76 @@ eq "500 code points (emoji) reason -> 200" "$CODE" 200
 api poster GET /api/notifications
 eq "first notification's reason is unchanged" "$(echo "$BODY" | jq -r --arg e "$WE" '[.items[] | select(.type=="withdrawn" and .engagementId==$e and .reason=="Nestihnu termín")] | length')" 1
 eq "second withdrawn notification has its own reason" "$(echo "$BODY" | jq -r --arg e "$WE" '[.items[] | select(.type=="withdrawn" and .engagementId==$e)] | length')" 2
+
+echo "== D68 confidential listing"
+d1 --command "INSERT INTO login_codes (email, code_hash, expires_at) VALUES ('conf@e2e.test', '$(sha "conf@e2e.test:123456")', datetime('now','+1 hour'));" > /dev/null
+for u in wb wc; do
+  d1 --command "INSERT INTO login_codes (email, code_hash, expires_at) VALUES ('$u@e2e.test', '$(sha "$u@e2e.test:123456")', datetime('now','+1 hour'));" > /dev/null
+  api $u POST /api/auth/verify-code "{\"email\":\"$u@e2e.test\",\"code\":\"123456\",\"consent\":true}"
+  eq "login $u" "$CODE" 200
+  api $u PUT /api/profile "{\"name\":\"Delnik $u\",\"crafts\":[\"kámen\"]}"
+done
+api conf POST /api/auth/verify-code '{"email":"conf@e2e.test","code":"123456","consent":true}'
+eq "login conf" "$CODE" 200
+api conf PUT /api/profile '{"name":"Skryty Zadavatel","phone":"+420 605 444 333"}'
+eq "profile conf" "$CODE" 200
+C_CITY="Tajnemestice"; C_MON="Zamek Tajemny"; C_PRIV="TAJNE-PODROBNOSTI-123"
+api conf POST /api/jobs "{\"title\":\"Dukladna poptavka\",\"jobType\":\"subcontract_needed\",\"monumentStatus\":\"cultural_monument\",\"monumentName\":\"$C_MON\",\"crafts\":[\"kámen\"],\"region\":\"Jihomoravský kraj\",\"city\":\"$C_CITY\",\"dateFrom\":\"$R_FROM\",\"dateTo\":\"$R_TO\",\"confidential\":true,\"privateDetails\":\"$C_PRIV\"}"
+eq "confidential job created" "$CODE" 201
+CJ=$(echo "$BODY" | jq -r '.job.id')
+eq "author's create response is full (city + privateDetails)" "$(echo "$BODY" | jq -r '.job | [.city, .privateDetails, (.redacted // false | tostring)] | join("|")')" "$C_CITY|$C_PRIV|false"
+photo conf POST "$CJ" "$JARS/tiny.png"
+eq "confidential job photo uploaded" "$CODE" 200
+CPURL=$(echo "$BODY" | jq -r '.job.imageUrl')
+leaks() { # checks the raw $BODY for every identifying string; prints the leaking ones
+  local s out=""
+  for s in "$C_CITY" "$C_MON" "Skryty Zadavatel" "conf@e2e.test" "605 444 333" "$C_PRIV" "$CPURL"; do
+    echo "$BODY" | grep -qF "$s" && out="$out [$s]"
+  done
+  echo "$out" | sed 's/^$/none/'
+}
+redacted_ok() { # label; checks the job CJ in $BODY is redacted
+  eq "$1: job is redacted, city empty, month-only dates, anonymised poster" "$(echo "$BODY" | jq -r --arg j "$CJ" '.jobs[] | select(.id==$j) | [(.redacted|tostring), .city, (.dateFrom|length|tostring), (.dateTo|length|tostring), .poster.name, .poster.id, (.hasPrivateDetails|tostring)] | join("|")')" "true||7|7|Restaurátor||true"
+  eq "$1: no monumentName / posterContact / privateDetails / photos / imageUrl" "$(echo "$BODY" | jq -r --arg j "$CJ" '.jobs[] | select(.id==$j) | [has("monumentName"), has("posterContact"), has("privateDetails"), has("photos"), has("imageUrl")] | join("|")')" "false|false|false|false|false"
+  eq "$1: raw body leaks nothing" "$(leaks)" "none"
+}
+api - GET /api/jobs
+redacted_ok "anonymous"
+api wb GET /api/jobs
+redacted_ok "logged-in worker"
+api wb POST /api/jobs/$CJ/respond '{"message":"Mam zajem"}'
+eq "wb responds to the confidential job" "$CODE" 201
+CE=$(echo "$BODY" | jq -r '.engagement.id')
+api wb GET /api/jobs
+redacted_ok "worker after responding (pending)"
+api conf GET "/api/jobs?mine=1"
+eq "author sees city, privateDetails, contact and no redaction in mine=1" "$(echo "$BODY" | jq -r --arg j "$CJ" '.jobs[] | select(.id==$j) | [.city, .privateDetails, (.redacted // false | tostring), .posterContact.email, (.confidential | tostring)] | join("|")')" "$C_CITY|$C_PRIV|false|conf@e2e.test|true"
+api conf POST /api/engagements/$CE '{"action":"accept"}'
+eq "author accepts wb" "$CODE" 200
+api wb GET /api/jobs
+eq "accepted worker sees the full listing" "$(echo "$BODY" | jq -r --arg j "$CJ" '.jobs[] | select(.id==$j) | [.city, .monumentName, .privateDetails, (.redacted // false | tostring), .poster.name, .posterContact.email, (.dateFrom|length|tostring)] | join("|")')" "$C_CITY|$C_MON|$C_PRIV|false|Skryty Zadavatel|conf@e2e.test|10"
+api wc GET /api/jobs
+redacted_ok "other worker (wc) after acceptance of wb"
+api wb GET /api/notifications
+echo "$BODY" | grep -qF "$C_PRIV"; eq "notifications of wb do not carry the private text" "$?" 1
+echo "$BODY" | grep -qF "$C_CITY"; eq "notifications of wb do not carry the city" "$?" 1
+
+echo "== D68 non-confidential job with privateDetails, PATCH confidential"
+api conf POST /api/jobs "{\"title\":\"Verejna poptavka\",\"jobType\":\"subcontract_needed\",\"monumentStatus\":\"cultural_monument\",\"crafts\":[\"kámen\"],\"region\":\"Jihomoravský kraj\",\"city\":\"Verejnice\",\"dateFrom\":\"$R_FROM\",\"dateTo\":\"$R_TO\",\"privateDetails\":\"$C_PRIV\"}"
+eq "non-confidential job created" "$CODE" 201
+NJ=$(echo "$BODY" | jq -r '.job.id')
+api wc GET /api/jobs
+eq "unengaged worker sees the city but only hasPrivateDetails" "$(echo "$BODY" | jq -r --arg j "$NJ" '.jobs[] | select(.id==$j) | [.city, (.redacted // false | tostring), has("privateDetails"), (.hasPrivateDetails|tostring)] | join("|")')" "Verejnice|false|false|true"
+api conf PATCH /api/jobs/$CJ '{"confidential":"yes"}'
+eq "PATCH confidential 'yes' -> 400 fieldErrors.confidential" "$CODE/$(echo "$BODY" | jq -r '.fieldErrors.confidential != null')" "400/true"
+api conf POST /api/jobs "{\"title\":\"Spatna hodnota\",\"jobType\":\"subcontract_needed\",\"monumentStatus\":\"cultural_monument\",\"crafts\":[\"kámen\"],\"region\":\"Praha\",\"city\":\"Praha\",\"dateFrom\":\"$R_FROM\",\"dateTo\":\"$R_TO\",\"confidential\":\"yes\"}"
+eq "POST confidential 'yes' -> 400 fieldErrors.confidential" "$CODE/$(echo "$BODY" | jq -r '.fieldErrors.confidential != null')" "400/true"
+api wc GET /api/jobs
+eq "still redacted after a rejected PATCH" "$(echo "$BODY" | jq -r --arg j "$CJ" '.jobs[] | select(.id==$j) | .city')" ""
+api conf PATCH /api/jobs/$CJ '{"confidential":false}'
+eq "PATCH confidential false by the author" "$CODE" 200
+api - GET /api/jobs
+eq "anonymous sees the city after confidential was switched off" "$(echo "$BODY" | jq -r --arg j "$CJ" '.jobs[] | select(.id==$j) | [.city, (.redacted // false | tostring)] | join("|")')" "$C_CITY|false"
 
 echo "== D67: post a listing without registration (Turnstile, silent hidden account, job-create limit)"
 kill $SERVER 2>/dev/null; pkill -P $SERVER 2>/dev/null; sleep 2

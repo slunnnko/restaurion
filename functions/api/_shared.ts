@@ -2,6 +2,7 @@
 // Mapování řádků na veřejné typy je jen zde. Kontakty (mapContact) dostává jen přihlášený;
 // anonymní odpověď nikdy neobsahuje e-mail ani telefon.
 
+import { redactJob, seesFullListing } from '../../src/lib/confidential.ts';
 import { registryDisplayName, rrkpBase } from './_lib/rrkp.ts';
 import type { LicenceCheckResult } from './_lib/rrkp.ts';
 import type {
@@ -593,6 +594,10 @@ export interface JobRow {
   reward_scope: string | null;
   /** D56: 1 = the API type is 'piecework' (stored as reward_type 'fixed'). Absent in hand-built rows. */
   reward_piecework?: number | null;
+  /** D68: 1 = confidential listing. Absent in hand-built rows. */
+  confidential?: number | null;
+  /** D68: "Podrobnosti pro přijatého". Absent in hand-built rows. */
+  private_details?: string | null;
   status: string;
   visibility: string;
   direct_to: string | null;
@@ -630,6 +635,7 @@ export const JOB_SELECT = `
          (SELECT json_group_array(json_object('id', p.id, 'url', p.url, 'position', p.position, 'created_at', p.created_at, 'caption', p.caption)) FROM job_photos p WHERE p.job_id = j.id) AS photos_json,
          j.required_crafts_json, j.region, j.city, j.date_from, j.date_to, j.budget_note,
          j.reward_type, j.reward_amount, j.reward_currency, j.reward_scope, j.reward_piecework,
+         j.confidential, j.private_details,
          j.status, j.visibility, j.direct_to, dt.name AS direct_to_name, j.created_at, j.expires_at,
          a.name AS a_name, a.directory_group AS a_group,
          a.licence_number AS a_licence_number, a.licence_verified AS a_licence_verified,
@@ -682,7 +688,11 @@ export function jobRowPhotos(row: Pick<JobRow, 'photos_json'>): { id: string; ur
 export function mapJobRow(row: JobRow, viewer?: JobViewer, env?: Pick<Env, 'RRKP_BASE_URL'>): PublicJob {
   const photos = jobRowPhotos(row);
   const imageUrl = photos[0]?.url ?? row.image_url;
-  return {
+  // D68: the full listing goes to the author, the invited person and an accepted / poster-invited worker; everyone else gets redactJob.
+  const confidential = row.confidential === 1;
+  const full = seesFullListing({ authorId: row.author_id, directTo: row.direct_to }, viewer ? { userId: viewer.userId, engagement: viewer.engagement } : undefined);
+  const privateDetails = (row.private_details ?? '').trim();
+  const job: PublicJob = {
     id: row.id,
     title: row.title,
     description: row.description,
@@ -735,7 +745,10 @@ export function mapJobRow(row: JobRow, viewer?: JobViewer, env?: Pick<Env, 'RRKP
           posterContact: mapContactPrefixed(row, 'a'),
         }
       : {}),
+    ...(confidential ? { confidential: true as const } : {}),
+    ...(privateDetails ? (full ? { privateDetails } : { hasPrivateDetails: true as const }) : {}),
   };
+  return confidential && !full ? redactJob(job) : job;
 }
 
 export async function insertNotification(

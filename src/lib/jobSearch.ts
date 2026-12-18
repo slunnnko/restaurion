@@ -91,7 +91,8 @@ export function buildSuggestions(jobs: PublicJob[], query: string, selected: Fil
     .map(([label, count]) => ({ kind: 'city' as const, value: label, label, count }));
   push('city', cities);
 
-  const posters = [...countBy(jobs, (j) => j.poster.name)]
+  // D68: skrytý zadavatel ('Restaurátor') není štítek, který by něco našel.
+  const posters = [...countBy(jobs, (j) => (j.redacted ? undefined : j.poster.name))]
     .filter(([label]) => !normQuery || labelMatches(label, normQuery))
     .map(([label, count]) => ({ kind: 'poster' as const, value: label, label, count }));
   push('poster', posters);
@@ -108,7 +109,7 @@ function jobMatchesToken(job: PublicJob, token: FilterToken): boolean {
     case 'city':
       return job.city === token.value;
     case 'poster':
-      return job.poster.name === token.value;
+      return !job.redacted && job.poster.name === token.value;
   }
 }
 

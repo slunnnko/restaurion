@@ -129,6 +129,7 @@ export async function runDigest(env: Env): Promise<number> {
   for (const r of pickDigestRecipients(rows.results, budget)) {
     const items = await db
       .prepare(
+        // D68: the digest carries only the title, so a confidential listing needs no redaction here.
         `SELECT n.id, n.type, n.reason, j.title FROM notifications n LEFT JOIN jobs j ON j.id = n.job_id AND (j.visibility IN ('public', 'direct') OR n.type IN ('job_closed', 'job_removed'))
          WHERE n.profile_id = ? AND n.read_at IS NULL AND n.emailed_at IS NULL AND n.type NOT IN (${NON_DIGEST_SQL}) ORDER BY n.created_at LIMIT 50`
       )

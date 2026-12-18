@@ -26,11 +26,13 @@ import {
 } from './ui';
 import { INVITE_RESPOND_DAYS } from '@/lib/matching';
 import { MAX_DESCRIPTION, MAX_JOB_PHOTOS, MAX_PHOTO_CAPTION } from '@/lib/limits';
+import { defaultConfidential, MAX_PRIVATE_DETAILS, redactJob } from '@/lib/confidential';
 import { jobPhotoList, LEGACY_PHOTO_ID } from '@/lib/photos';
 import { LISTING_NAME_ERROR, listingNameColumns } from '@/lib/names';
 import { HammerLogo } from './HammerLogo';
 import { Turnstile, TURNSTILE_SITE_KEY } from './Turnstile';
-import { ShieldCheck, CheckCircle2, UserCheck, Trash2, Mail, KeyRound, User } from 'lucide-react';
+import { JobCard } from './JobCard';
+import { ShieldCheck, CheckCircle2, UserCheck, Trash2, Mail, KeyRound, User, Lock, Eye } from 'lucide-react';
 
 interface CreateJobModalProps {
   onClose: () => void;
@@ -91,6 +93,12 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
   const [jobType, setJobType] = useState<MvpJobType>(editJob?.jobType ?? (directOffer ? 'subcontract_needed' : (initialType ?? 'subcontract_needed')));
   const [title, setTitle] = useState(editJob?.title ?? '');
   const [description, setDescription] = useState(editJob?.description ?? '');
+  // D68: null = the user has not touched the switch, so it follows the job type (on for jobs, off for offers).
+  const [confidentialChoice, setConfidentialChoice] = useState<boolean | null>(editJob ? editJob.confidential === true : null);
+  const [privateDetails, setPrivateDetails] = useState(editJob?.privateDetails ?? '');
+  const [showPreview, setShowPreview] = useState(false);
+  // D74: offers ("Nabízím se") are never confidential.
+  const confidential = jobType !== 'craftsman_available' && (confidentialChoice ?? defaultConfidential(jobType));
   const [crafts, setCrafts] = useState<string[]>(prefill ? toCraftIds(prefill.crafts) : []);
   const [region, setRegion] = useState(prefill?.region ?? REGIONS[0]);
   const [city, setCity] = useState(prefill?.city ?? '');
@@ -243,6 +251,42 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
   const toggleCraft = (id: string) =>
     setCrafts((prev) => (prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]));
 
+  /** D68: what others will see: the form state as a full PublicJob, run through the same redactJob as the server. */
+  const previewJob = (): PublicJob => {
+    const from = dateFrom || today;
+    const full: PublicJob = {
+      id: 'preview',
+      title: title.trim() || 'Název inzerátu',
+      description: description.trim(),
+      jobType,
+      monumentStatus,
+      ...(monumentName.trim() && !isOffer ? { monumentName: monumentName.trim() } : {}),
+      photos: [...existingPhotos.filter((p) => !removedIds.includes(p.id)), ...newPhotos.map((p) => ({ id: p.key, url: p.preview }))],
+      crafts,
+      region,
+      city: city.trim(),
+      dateFrom: from,
+      dateTo: dateTo || from,
+      budgetNote: '',
+      ...(rewardType !== null
+        ? {
+            reward: {
+              type: rewardType,
+              ...(rewardType !== 'negotiable' && rewardAmount.trim() !== '' ? { amount: Number(rewardAmount), currency: 'CZK' as const, scope: rewardScope.trim() } : {}),
+            },
+          }
+        : {}),
+      status: 'active',
+      visibility: 'public',
+      createdAt: today,
+      poster: { id: 'preview', name: 'Ty', group: 'unlicensed' },
+      interestedCount: 0,
+      confidential: true,
+      ...(privateDetails.trim() ? { privateDetails: privateDetails.trim() } : {}),
+    };
+    return redactJob(full);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
@@ -268,6 +312,8 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
           (rewardType !== 'negotiable' &&
             (Number(rewardAmount) !== orig?.amount ||
               rewardScope.trim() !== (orig?.scope ?? ''))));
+        if (confidential !== (editJob.confidential === true)) body.confidential = confidential;
+        if (privateDetails.trim() !== (editJob.privateDetails ?? '').trim()) body.privateDetails = privateDetails.trim();
         if (rewardChanged) Object.assign(body, rewardBody());
         if (Object.keys(body).length > 0) {
           await api<{ job: PublicJob }>(`/api/jobs/${encodeURIComponent(editJob.id)}`, { method: 'PATCH', body });
@@ -303,6 +349,8 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
     dateFrom,
     dateTo,
     ...rewardBody(),
+    confidential,
+    ...(privateDetails.trim() ? { privateDetails: privateDetails.trim() } : {}),
     ...(directOffer ? { directOfferId: directOffer.id } : {}),
   });
 
@@ -546,6 +594,67 @@ export const CreateJobModal: React.FC<CreateJobModalProps> = ({
               {description.length} / {MAX_DESCRIPTION}
             </span>
           </div>
+        </div>
+
+        <div className="space-y-3">
+          {jobType !== 'craftsman_available' && (
+          <label className="flex items-start gap-3 text-sm font-bold text-[#111111] dark:text-stone-100 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={confidential}
+              onChange={(e) => setConfidentialChoice(e.target.checked)}
+              className="w-5 h-5 mt-0.5 shrink-0 accent-[#111111] dark:accent-[#FEF08A] cursor-pointer"
+            />
+            <span className="min-w-0">
+              <span className="block">Důvěrná poptávka</span>
+              <span className="block text-xs font-medium text-stone-600 dark:text-stone-400 mt-0.5 leading-snug">
+                Název, popis, obory, kraj a odměnu uvidí všichni, piš je proto obecně. Jméno, obec, objekt, přesný termín a fotky uvidí jen ten, koho přijmeš.
+              </span>
+            </span>
+          </label>
+          )}
+          <div>
+            <label htmlFor="job-private-details" className={labelCls}>
+              Podrobnosti pro přijatého (nepovinné)
+            </label>
+            <textarea
+              id="job-private-details"
+              rows={3}
+              maxLength={MAX_PRIVATE_DETAILS}
+              value={privateDetails}
+              onChange={(e) => setPrivateDetails(e.target.value)}
+              className={textareaCls}
+            />
+            <div className="mt-1 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-stone-600 dark:text-stone-400">Uvidíš je jen ty a řemeslník, kterého přijmeš.</span>
+              <span className="ml-auto text-[11px] font-bold text-stone-600 dark:text-stone-400">
+                {privateDetails.length} / {MAX_PRIVATE_DETAILS}
+              </span>
+            </div>
+            <FieldError message={fieldErrors.privateDetails} />
+          </div>
+          {confidential && (
+            <div className="space-y-3">
+              <button type="button" onClick={() => setShowPreview((v) => !v)} aria-expanded={showPreview} className={secondaryBtn}>
+                {showPreview ? <Lock className={btnIconCls} /> : <Eye className={btnIconCls} />}
+                <span>Takhle to uvidí ostatní</span>
+              </button>
+              {showPreview && (
+                <JobCard
+                  preview
+                  job={previewJob()}
+                  onRespond={() => {}}
+                  onWithdraw={async () => {}}
+                  onCloseJob={async () => {}}
+                  onChanged={() => {}}
+                  onEdit={() => {}}
+                  onLogin={() => {}}
+                  isLoggedIn={false}
+                  showBusyDays={false}
+                />
+              )}
+            </div>
+          )}
         </div>
 
         <div>

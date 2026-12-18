@@ -2,6 +2,7 @@
 
 import { CRAFT_CATEGORIES } from '../../../src/lib/crafts.ts';
 import { formatRewardText } from '../../../src/lib/format.ts';
+import { MAX_PRIVATE_DETAILS } from '../../../src/lib/confidential.ts';
 import { MAX_DESCRIPTION } from '../../../src/lib/limits.ts';
 import { stripTitles } from '../../../src/lib/names.ts';import { phoneDigits } from '../../../src/lib/phone.ts';
 import { daysInRange } from '../../../src/lib/matching.ts';
@@ -260,6 +261,9 @@ export interface JobFields {
   dateTo: string;
   budgetNote: string;
   reward: RewardFields;
+  /** D68 */
+  confidential: boolean;
+  privateDetails: string;
 }
 
 export function validateNewJob(body: Record<string, unknown>): { errors: FieldErrors; values: JobFields } {
@@ -270,6 +274,9 @@ export function validateNewJob(body: Record<string, unknown>): { errors: FieldEr
   const region = str(body.region);
   const monumentName = str(body.monumentName);
   const crafts = validCraftIds(body.crafts) ?? [];
+  const privateDetails = str(body.privateDetails);
+  if (body.confidential !== undefined && typeof body.confidential !== 'boolean') errors.confidential = 'Neplatná hodnota.';
+  if (privateDetails.length > MAX_PRIVATE_DETAILS) errors.privateDetails = 'Podrobnosti pro přijatého mohou mít nejvýše 2000 znaků.';
 
   if (title.length < 5 || title.length > 120) errors.title = 'Název musí mít 5 až 120 znaků.';
   if (description.length > MAX_DESCRIPTION) errors.description = 'Popis může mít nejvýše 5000 znaků.';
@@ -303,6 +310,9 @@ export function validateNewJob(body: Record<string, unknown>): { errors: FieldEr
       dateTo: str(body.dateTo),
       budgetNote,
       reward,
+      // D74: an offer is never confidential (its invite flow names the offerer to the poster anyway).
+      confidential: !isOffer && body.confidential === true,
+      privateDetails,
     },
   };
 }

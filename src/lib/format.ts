@@ -1,6 +1,7 @@
 // Formátování dat a české skloňování.
 
 import type { PublicJob } from '@/types/api';
+import { isMonthOnly } from './confidential.ts';
 
 const dateFmt = new Intl.DateTimeFormat('cs-CZ', { day: 'numeric', month: 'numeric' });
 const dateYearFmt = new Intl.DateTimeFormat('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' });
@@ -10,8 +11,23 @@ function parse(iso: string): Date {
   return new Date(y, (m || 1) - 1, d || 1);
 }
 
-/** „3. 3. – 12. 3. 2027“ (rok jen na konci, pokud je shodný). */
+// Měsíce v 1. pádě (Intl dává v samostatném tvaru 2. pád).
+const MONTHS = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
+
+/** D68: „březen 2027“, „březen – duben 2027“, „prosinec 2026 – leden 2027“ pro měsíční termín 'YYYY-MM'. */
+function formatMonthRange(from: string, to: string): string {
+  const [ya, ma] = from.split('-').map(Number);
+  const [yb, mb] = to.split('-').map(Number);
+  const a = MONTHS[ma - 1];
+  const b = MONTHS[mb - 1];
+  if (from === to) return `${a} ${ya}`;
+  if (ya === yb) return `${a} – ${b} ${yb}`;
+  return `${a} ${ya} – ${b} ${yb}`;
+}
+
+/** „3. 3. – 12. 3. 2027“ (rok jen na konci, pokud je shodný); měsíční termín (D68) „březen – duben 2027“. */
 export function formatRange(from: string, to: string): string {
+  if (isMonthOnly(from) && isMonthOnly(to)) return formatMonthRange(from, to);
   const a = parse(from);
   const b = parse(to);
   if (from === to) return dateYearFmt.format(b);

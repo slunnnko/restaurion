@@ -121,6 +121,7 @@ These are enforced in code and checked by `scripts/e2e-local.sh`. Do not break t
 | Rule | Enforced in |
 | :--- | :--- |
 | Contacts (email, phone, web, Instagram, WhatsApp, Facebook) only for a logged-in viewer | `mapContact` / `mapContactPrefixed` in `_shared.ts`, called only when a session exists |
+| Confidential listing (D68): poster, contacts, city, monument name, photos and exact dates only for the author, the direct invitee and accepted or invited workers; `privateDetails` likewise on every listing | `seesFullListing` + `redactJob` (allowlist) in `src/lib/confidential.ts`, applied only in `mapJobRow`; every endpoint returning a job goes through `mapJobRow` |
 | Unavailability blocks and busy days never leave their owner | only `OwnProfile` and viewer-specific `myBusyDays` |
 | Poster sees interested workers only on their own job | owner check in `jobs/[id]/engagements.ts` |
 | Matching and digest only for profiles with consent | `consent_at IS NOT NULL` in `loadMatchCandidates` and the digest query |

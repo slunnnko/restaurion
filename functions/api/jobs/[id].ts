@@ -27,10 +27,11 @@ import {
 } from '../_lib/validate.ts';
 import type { FieldErrors } from '../_lib/validate.ts';
 import { notifyJobMatches } from '../_lib/data.ts';
+import { MAX_PRIVATE_DETAILS } from '../../../src/lib/confidential.ts';
 import { MAX_DESCRIPTION } from '../../../src/lib/limits.ts';
 
 /**
- * PATCH /api/jobs/:id (jen zadavatel): title, description, rewardType/rewardAmount/rewardCurrency/rewardScope, dateFrom, dateTo, crafts, region, city,
+ * PATCH /api/jobs/:id (jen zadavatel): title, description, confidential (boolean), privateDetails, rewardType/rewardAmount/rewardCurrency/rewardScope, dateFrom, dateTo, crafts, region, city,
  * status:'closed', visibility:'public' (jen z 'direct': zveřejní na nástěnce a pošle párovací upozornění). Typ (jobType) je neměnný; ukončený inzerát je jen ke čtení (409).
  * Úprava NEPOSÍLÁ nové párovací upozornění (job_match jen při vytvoření a při zveřejnění přímého inzerátu).
  */
@@ -77,6 +78,18 @@ export async function onRequestPatch(context: PagesContext): Promise<Response> {
     if (description.length > MAX_DESCRIPTION) errors.description = 'Popis může mít nejvýše 5000 znaků.';
     sets.push('description = ?');
     binds.push(description);
+  }
+  if ('confidential' in body) {
+    if (typeof body.confidential !== 'boolean') errors.confidential = 'Neplatná hodnota.';
+    else if (body.confidential && existing.job_type === 'craftsman_available') errors.confidential = 'Nabídka nemůže být důvěrná.';
+    sets.push('confidential = ?');
+    binds.push(body.confidential === true ? 1 : 0);
+  }
+  if ('privateDetails' in body) {
+    const privateDetails = str(body.privateDetails);
+    if (privateDetails.length > MAX_PRIVATE_DETAILS) errors.privateDetails = 'Podrobnosti pro přijatého mohou mít nejvýše 2000 znaků.';
+    sets.push('private_details = ?');
+    binds.push(privateDetails);
   }
   if (!('rewardType' in body) && ('rewardAmount' in body || 'rewardCurrency' in body || 'rewardScope' in body)) {
     errors.rewardType = 'Vyber typ odměny.';

@@ -149,8 +149,22 @@ export interface PublicJob {
   myInvites?: MyInvite[];
   /** Days of this job's range that the VIEWER has busy (blocks + accepted jobs). Only for the viewer. */
   myBusyDays?: number;
-  /** Contacts of the poster, for ANY logged-in viewer. */
+  /** Contacts of the poster, for ANY logged-in viewer (not when `redacted`, D68). */
   posterContact?: ContactInfo;
+  /** D68: confidential listing ("Důvěrná poptávka"). Absent = not confidential. */
+  confidential?: true;
+  /**
+   * D68: this response hides the listing's identifying details from this viewer: poster.id is '', poster.name is
+   * 'Restaurátor', poster carries only group + licenceVerified, city is '', monumentName / photos / imageUrl / posterContact /
+   * directTo are absent and dateFrom / dateTo are months ('YYYY-MM'). Title, description, crafts, region, monumentStatus and
+   * reward stay. Full listing: the author, the invited person of a direct listing (directTo), and a worker whose engagement
+   * is accepted or was initiated by the poster (invitation). Rule: src/lib/confidential.ts.
+   */
+  redacted?: true;
+  /** D68: "Podrobnosti pro přijatého" (max 2000 chars), on ANY listing only for the viewers who see the full listing (see `redacted`). */
+  privateDetails?: string;
+  /** D68: the listing has privateDetails this viewer does not see (yet). */
+  hasPrivateDetails?: true;
 }
 
 export interface UnavailabilityBlock {
@@ -303,7 +317,12 @@ export interface FeatureFlags {
 // GET  /api/jobs?mine=1                    → { jobs: PublicJob[] } the caller's own jobs (public AND direct) and offers, status 'active' and
 //                                             'closed', regardless of dates, newest first, max 100; 401 without a session
 // POST /api/jobs  {title, description? (max 5000 characters, D45), jobType, monumentStatus?, monumentName?, crafts[], region, city,
-//                  dateFrom, dateTo, rewardType?, rewardAmount?, rewardCurrency?, rewardScope?, directOfferId?}  → 201 { job: PublicJob, notified: number }
+//                  dateFrom, dateTo, rewardType?, rewardAmount?, rewardCurrency?, rewardScope?, directOfferId?,
+//                  confidential? (boolean, default false; ignored for offers, D74; the form defaults it to true for jobs, D68),
+//                  privateDetails? (max 2000 characters, D68)}  → 201 { job: PublicJob, notified: number }
+//   D68: every endpoint returning a PublicJob redacts a confidential listing for a viewer who may not see it in full (see PublicJob.redacted);
+//   privateDetails only reaches the viewers who see the full listing. Notifications and the digest carry only the title (and, for
+//   'invited', the poster's name to the invited person, who sees the full listing anyway). Matching uses the real dates.
 //   validateOnly: true (D67) → 200 { ok: true } or 400 fieldErrors; no session needed, nothing is stored, no rate limit.
 //   Rate limit (D67): 10 new listings per IP and hour (job-create), else 429.
 //   directOfferId (D40): the job is created with visibility 'direct' (not on the board), direct_to = the offer's author, NO
@@ -319,7 +338,7 @@ export interface FeatureFlags {
 // GET  /api/directory?group=&craft=&region=&q= → { entries: DirectoryEntry[], total: number }
 //   Public. Listed: directory_visible, consent given, name >= 3 chars. Max 200, by name.
 //   contact only for a logged-in viewer. region also matches profiles with region 'Celá ČR' and profiles whose multi-kraj region contains it (D55).
-// PATCH /api/jobs/:id {title?, description?, rewardType?+rewardAmount?+rewardCurrency?+rewardScope? (sent together), dateFrom?, dateTo?, crafts?, region?, city?,
+// PATCH /api/jobs/:id {title?, description?, confidential? (boolean; true on an offer → 400, D74), privateDetails?, rewardType?+rewardAmount?+rewardCurrency?+rewardScope? (sent together), dateFrom?, dateTo?, crafts?, region?, city?,
 //                      status?: 'closed', reason?: string (5..500 chars, required when closing with pending/accepted engagements, D60)} (owner) → { job }
 //   visibility: 'public' (owner, direct → public only, else 409) publishes a direct listing on the board and sends the same
 //   matching notifications as creating a job.

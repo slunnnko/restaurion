@@ -29,6 +29,7 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
 
   const rows = await db
     .prepare(
+      // D68: only the title (and poster_name of 'invited', whose recipient sees the full listing) leaves here; nothing to redact.
       `SELECT n.id, n.type, n.created_at, n.read_at, n.job_id, n.engagement_id, j.title, j.date_from, j.date_to, n.reason, pa.name AS poster_name, cb.name AS actor_name
        FROM notifications n
        LEFT JOIN jobs j ON j.id = n.job_id
