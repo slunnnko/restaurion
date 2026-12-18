@@ -126,7 +126,7 @@ test('redactJob: output keys are a subset of the allowlist', () => {
   const allowed = new Set([
     'id', 'title', 'description', 'jobType', 'monumentStatus', 'crafts', 'region', 'city', 'dateFrom', 'dateTo', 'budgetNote',
     'reward', 'status', 'visibility', 'createdAt', 'poster', 'interestedCount', 'confidential', 'redacted', 'hasPrivateDetails',
-    'isMine', 'myEngagement', 'myInvites', 'myBusyDays',
+    'isMine', 'myEngagement', 'myInvites',
   ]);
   const full = mapJobRow(baseRow, { userId: 'u1', engagement: undefined, busyDays: 2, invites: [] });
   const redacted = redactJob({ ...full, reward: { type: 'fixed', amount: 1, currency: 'CZK' } });

@@ -23,6 +23,13 @@ function job(over: Partial<PublicJob> & { city: string; region: string; poster: 
   } as PublicJob;
 }
 
+test('a redacted listing (D68) is no poster suggestion and matches no poster token', () => {
+  const hidden = job({ city: '', region: 'Praha', poster: 'Restaurátor', redacted: true, confidential: true });
+  assert.equal(buildSuggestions([hidden], 'Rest', []).some((s) => s.kind === 'poster'), false);
+  assert.equal(buildSuggestions([hidden], '', []).some((s) => s.kind === 'city'), false);
+  assert.equal(jobMatchesTokens(hidden, [{ kind: 'poster', value: 'Restaurátor' }]), false);
+});
+
 const jobs = [
   job({ city: 'Praha', region: 'Praha', poster: 'Alfa s.r.o.' }),
   job({ city: 'Praha', region: 'Praha', poster: 'Beta', crafts: ['Truhlář'] }),

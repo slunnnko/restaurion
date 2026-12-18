@@ -18,6 +18,7 @@ export function defaultConfidential(jobType: PublicJob['jobType']): boolean {
 /**
  * Who sees a listing in full (confidential details and privateDetails): its author, the invited person of a direct
  * listing, and a worker whose engagement the poster accepted or started himself (an invitation reveals the poster anyway).
+ * D71 (several invitees of one direct listing) must add its invitees here.
  */
 export function seesFullListing(
   listing: { authorId: string; directTo?: string | null },
@@ -73,6 +74,6 @@ export function redactJob(job: PublicJob): PublicJob {
     ...(job.isMine !== undefined ? { isMine: job.isMine } : {}),
     ...(job.myEngagement ? { myEngagement: job.myEngagement } : {}),
     ...(job.myInvites ? { myInvites: job.myInvites } : {}),
-    ...(job.myBusyDays !== undefined ? { myBusyDays: job.myBusyDays } : {}),
+    // myBusyDays is left out: a day count from the real dates would let a worker narrow them by trying blocks.
   };
 }

@@ -1189,6 +1189,21 @@ eq "PATCH confidential false by the author" "$CODE" 200
 api - GET /api/jobs
 eq "anonymous sees the city after confidential was switched off" "$(echo "$BODY" | jq -r --arg j "$CJ" '.jobs[] | select(.id==$j) | [.city, (.redacted // false | tostring)] | join("|")')" "$C_CITY|false"
 
+api conf POST /api/jobs "{\"title\":\"Nabidka ke skryti\",\"jobType\":\"craftsman_available\",\"crafts\":[\"kámen\"],\"region\":\"Praha\",\"city\":\"Praha\",\"dateFrom\":\"$R_FROM\",\"dateTo\":\"$R_TO\",\"confidential\":true}"
+eq "an offer posted with confidential true is stored as not confidential (D74)" "$CODE/$(echo "$BODY" | jq -r '.job.confidential // false')" "201/false"
+OJ=$(echo "$BODY" | jq -r '.job.id')
+api conf PATCH /api/jobs/$OJ '{"confidential":true}'
+eq "PATCH confidential true on an offer -> 400 fieldErrors.confidential" "$CODE/$(echo "$BODY" | jq -r '.fieldErrors.confidential != null')" "400/true"
+LONG=$(printf 'x%.0s' $(seq 1 2001))
+api conf PATCH /api/jobs/$NJ "{\"privateDetails\":\"$LONG\"}"
+eq "PATCH privateDetails over 2000 chars -> 400 fieldErrors.privateDetails" "$CODE/$(echo "$BODY" | jq -r '.fieldErrors.privateDetails != null')" "400/true"
+api conf PATCH /api/jobs/$NJ '{"privateDetails":"NOVE-PODROBNOSTI-456"}'
+eq "PATCH privateDetails by the author returns the new text" "$CODE/$(echo "$BODY" | jq -r '.job.privateDetails')" "200/NOVE-PODROBNOSTI-456"
+api wc GET /api/jobs
+eq "unengaged worker still gets no privateDetails after the update" "$(echo "$BODY" | grep -c NOVE-PODROBNOSTI-456)" "0"
+api conf PATCH /api/jobs/$NJ '{"privateDetails":""}'
+eq "PATCH privateDetails '' clears it" "$CODE/$(echo "$BODY" | jq -r '(.job | has("privateDetails")) or (.job | has("hasPrivateDetails"))')" "200/false"
+
 echo "== D67: post a listing without registration (Turnstile, silent hidden account, job-create limit)"
 kill $SERVER 2>/dev/null; pkill -P $SERVER 2>/dev/null; sleep 2
 # Turnstile siteverify stub: success only for the token e2e-pass with the right secret.
